@@ -57,6 +57,8 @@ decoded until the file is fixed or removed. The backlog and aggregation jobs fai
 - `device_clusters[].devices` must list the devices (an empty list processes none)
 - Methods: `min max avg median sum first last delta_sum delta_sum_pos delta_sum_neg`
 - `previous_day` for a daily schedule, `specific_period` for one-off runs; output overwrites the day's file
+- One Parquet file per day for all devices: A run whose aggregations.json lists only some devices replaces the
+  other devices' rows for those days. One-off runs (e.g. a new device's past trips) must list all devices
 - Reads only the default output bucket (not routed client buckets)
 
 ## backlog.json
@@ -67,7 +69,7 @@ decoded until the file is fixed or removed. The backlog and aggregation jobs fai
 - Files processed before get a second Parquet file (duplicate rows): Delete their Parquet files first if needed
 - Run limit: AWS = the Glue job's timeout (60 min in stacks before 2026-11-11, 180 min after; per run:
   `lake_ops.py start --timeout`), Google 60 min. ~33 GB of log files per hour (one decoder core): Split large
-  backlogs (SKILL.md workflow 2); re-run the table mapping after new devices/messages
+  backlogs (SKILL.md workflow 2); re-run the table mapping after new devices/messages (`--device` for only these devices)
 
 ## dbc-groups.json, routing.json
 

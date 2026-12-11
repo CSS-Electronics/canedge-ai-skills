@@ -41,7 +41,11 @@ dashboard templates (CANedge Intro, Grafana-Synapse pages, in `canedge-knowledge
   SQL works and filters on it prune whole folders
 - Schema: `sys.external_tables` + `sys.columns` (one query, cached 24 h in `data/synapse-schema/`, `--refresh`)
 - New devices and messages appear only after the mapping job has run again (Azure portal: Container App Job
-  `synapse-map-tables-<id>` > Run now), also after backlog or aggregation runs. The user starts it; the skill cannot
+  `synapse-map-tables-<id>` > Run now), also after backlog or aggregation runs. The user starts it; the skill cannot.
+  Only some devices (their tables + devicemeta, other tables unchanged): The user runs
+  `./map_tables_devices.sh --resourcegroup <rg> --id <id> --devices 2F6913DB,3B912722` from the Synapse Terraform
+  repo in Azure Cloud Shell (one execution only; never add `MAP_DEVICES` to the job's env: Every run would map only
+  those devices)
 - Message and folder names are case sensitive in Synapse: The skill takes them from the mapped tables, never type them
 
 ## SQL translation

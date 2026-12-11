@@ -33,11 +33,12 @@ Run from the repo root with `.venv\Scripts\python.exe .claude/skills/canedge-lak
 | `control_files.py backlog --device X [--start T] [--end T]` | Builds `drafts/backlog.json` from the S3 inventory (logging time from the 'Timestamp' metadata) + a rough run time vs the job's limit | - |
 | `control_files.py push FILE [--as NAME]` | Re-checks (refuses on errors), backs up the root object to `data/lake-admin/<bucket>/backups/`, uploads, verifies, prints the diff. A DBC in one folder (v4.5.0+): `--as dbc/can1-x.dbc` | Bucket root (DBC: or one folder) |
 | `control_files.py remove NAME` | Backup, then delete (the feature is off again, e.g. to stop an email flood) | Bucket root |
-| `lake_ops.py status` | Automation version, root control files + DBCs, function results (24 h), last job runs | - |
+| `lake_ops.py status` | Automation version, root control files + DBCs, table mapping script (device runs yes/no), function results (24 h), last job runs | - |
 | `lake_ops.py diagnose KEY` | One log file: Object + trigger suffix -> invocation result + errors -> Parquet output -> catalog tables | - |
 | `lake_ops.py logs --source lambda\|backlog\|aggregation\|map-tables [--since 6h] [--key K] [--grep T] [--errors]` | Log lines per invocation/run with the result | - |
 | `lake_ops.py runs [--job J]` | Job runs (AWS Glue; Google: HTTP requests) | - |
 | `lake_ops.py start --job backlog\|aggregation\|map-tables [--timeout MIN] [--wait]` | Checks the job's JSON in the bucket + no active run, then starts it. `--timeout` (AWS): This run's limit instead of the job's (max 2880) | Job run |
+| `lake_ops.py start --job map-tables --device X [--device Y]` | Device run: Re-maps only these devices' tables + the devicemeta table (+ new aggregation tables), all other tables stay. For this run only (later console/scheduler runs map everything). Refuses on mapping scripts without device runs (AWS vG.7.0+, Google vT.6.0+) | Job run |
 
 ## Workflows
 
@@ -75,9 +76,21 @@ a customized function (Intro `[Customize your cloud function]:`) - outside this 
    processed keys in the run's `Trigger event` log lines (all but the last batch) and build the next backlog from
    the remaining sessions, never re-running processed files (duplicate rows)
 3. `push` the backlog.json, then on the user's request `start --job backlog` (`--wait` on AWS)
-4. `runs` / `logs --source backlog --errors`; then `start --job map-tables` if the run added new devices/messages
+4. `runs` / `logs --source backlog --errors`; then the table mapping if the run added new devices/messages
+   (workflow 3)
 
-**3. Troubleshooting**: Start with `status`, then follow the symptom in
+**3. Table mapping** (new devices/messages are queryable in Athena/BigQuery/Synapse and Grafana only after it):
+
+- Device run (`start --job map-tables --device X --device Y`): Only these devices got new data, messages or a
+  changed DBC (new devices, a backlog of some devices). Fast: Other devices' tables are not touched
+- Full run (`start --job map-tables`): Many devices changed (e.g. a DBC update for the fleet), or tables are missing
+  across devices. It deletes and re-creates every table (the lake's dashboards miss tables for the run's duration)
+- Azure: The user runs `map_tables_devices.sh` (Synapse Terraform repo) or a full run in the portal
+  (canedge-lake-query [synapse.md](../canedge-lake-query/references/synapse.md))
+- Then `logs --source map-tables` (`Mapping mode: ...`, errors) and refresh the schema cache:
+  `lake_schema.py --athena|--bigquery|--synapse --refresh`
+
+**4. Troubleshooting**: Start with `status`, then follow the symptom in
 [troubleshooting.md](references/troubleshooting.md):
 
 | Symptom | First check |
@@ -87,7 +100,7 @@ a customized function (Intro `[Customize your cloud function]:`) - outside this 
 | Events never / always fire, emails missing or flooding | `logs --grep "Processing event"`, the dry-run count, `remove events.json` to stop a flood |
 | Trip summary empty | `runs --job aggregation`, `logs --source aggregation` |
 | Backlog did nothing | `runs --job backlog`, `logs --source backlog` (ignored entries, CONTROL FILE ERROR) |
-| New device/message not in Athena/BigQuery | `start --job map-tables` (on request) |
+| New device/message not in Athena/BigQuery | `start --job map-tables --device X` (on request; workflow 3) |
 
 ## Rules
 

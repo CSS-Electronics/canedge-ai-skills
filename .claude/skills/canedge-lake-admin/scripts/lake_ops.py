@@ -11,6 +11,9 @@ r"""Monitor and troubleshoot the data lake automation (canedge-lake-admin): Func
   start --job J [--timeout MIN] [--wait]  Start backlog / aggregation / map-tables. ONLY on the user's request: Checks
                                           the job's JSON first and that no run is active (the harness asks before).
                                           --timeout (AWS): This run's limit in minutes instead of the job's (max 2880)
+        [--device ID ...]                 map-tables only: Re-map only these devices (their tables + devicemeta,
+                                          other tables unchanged), for this run only. Needs Glue script vG.7.0+ (AWS)
+                                          or bigquery-map-tables vT.6.0+ (Google)
 
 AWS: CloudWatch Logs /aws/lambda/mdf-to-parquet-lambda-function-<id> and /aws-glue/canedge-<id>/(output|error), Glue
 jobs <id>-map-tables|process-backlog|process-aggregation (the data lake stack's programmatic access keys, stack with
@@ -47,6 +50,9 @@ JOBS = {"backlog": ("process-backlog", "backlog.json"), "aggregation": ("process
 GOOGLE_SERVICES = {"lambda": "mdf-to-parquet", "backlog": "mdf-to-parquet-backlog", "aggregation": "aggregation",
                    "map-tables": "bq-map-tables"}
 TRIGGER_SUFFIXES = (".MF4", ".MFC", ".MFE", ".MFM")   # S3 event filters (case-sensitive)
+# First table mapping script per cloud with the per-run devices argument (AWS Glue script vG.x.y, Google zip vT.x.y)
+DEVICE_MAPPING_MIN = {"aws": (7, 0), "google": (6, 0)}
+DEVICE_ID = re.compile(r"[0-9A-F]{8}")
 SECTIONS = ("DOWNLOAD OBJECTS", "DBC DECODE MDF TO PARQUET", "ADD CUSTOM MESSAGES", "DETECT EVENTS",
             "LOAD ROUTING CONFIG", "DO FINAL PROCESSING")
 LAMBDA_LINE = re.compile(r"^\[(\w+)\]\s+\S+\s+([0-9a-f-]{36})\s+(.*)$", re.S)
@@ -60,6 +66,28 @@ NOISE = re.compile(r"Uploaded object to|Successfully downloaded|Listed objects i
 
 class OpsError(Exception):
     pass
+
+
+def parse_devices(values: list[str] | None) -> list[str]:
+    """--device X --device Y / --device X,Y -> ['X', 'Y'] (upper case, unique, validated)."""
+    out = []
+    for v in values or []:
+        for d in re.split(r"[,;\s]+", v.strip()):
+            if d and d.upper() not in out:
+                out.append(d.upper())
+    bad = [d for d in out if not DEVICE_ID.fullmatch(d)]
+    if bad:
+        raise OpsError(f"invalid device ID(s) {', '.join(bad)}: Use the 8-character device ID, e.g. 2F6913DB")
+    return out
+
+
+def mapping_version(text: str | None, cloud: str) -> tuple | None:
+    """Table mapping script version from the Glue ScriptLocation (create_glue_database_from_s3-vG.7.0.py) or the
+    Google zip names (bigquery-map-tables-vT.6.0.zip); several names: the newest."""
+    pat = r"create_glue_database_from_s3-vG\.(\d+)\.(\d+)\.py" if cloud == "aws" else \
+        r"bigquery-map-tables-vT\.(\d+)\.(\d+)\.zip"
+    found = [tuple(int(x) for x in m) for m in re.findall(pat, text or "")]
+    return max(found) if found else None
 
 
 def since_ms(spec: str) -> int:
@@ -225,10 +253,19 @@ class AwsOps:
                 lines += [(e["timestamp"], x.strip()) for x in e["message"].splitlines() if x.strip()]
         return sorted(lines, key=lambda x: x[0])
 
-    def start(self, job: str, timeout: int | None = None) -> dict:
+    def mapping_script(self) -> str | None:
+        """The map-tables job's script (ScriptLocation), e.g. s3://<bucket>/create_glue_database_from_s3-vG.7.0.py."""
+        try:
+            return self.glue.get_job(JobName=self.job_name("map-tables"))["Job"]["Command"]["ScriptLocation"]
+        except Exception:  # noqa: BLE001 - informational / checked by the caller
+            return None
+
+    def start(self, job: str, timeout: int | None = None, devices: list[str] | None = None) -> dict:
         name = self.job_name(job)
-        r = self.glue.start_job_run(JobName=name, **({"Timeout": timeout} if timeout else {}))
-        res = {"job": name, "run_id": r["JobRunId"]}
+        # Arguments apply to this run only (the job's DefaultArguments stay unchanged)
+        r = self.glue.start_job_run(JobName=name, **({"Timeout": timeout} if timeout else {}),
+                                    **({"Arguments": {"--devices": ",".join(devices)}} if devices else {}))
+        res = {"job": name, "run_id": r["JobRunId"], **({"devices": devices} if devices else {})}
         try:
             res["timeout_min"] = timeout or self.glue.get_job(JobName=name)["Job"].get("Timeout")
         except Exception:  # noqa: BLE001 - informational only
@@ -315,9 +352,19 @@ class GoogleOps:
                  f"FAILED (HTTP {e['httpRequest'].get('status')})", "started": e["timestamp"][:19].replace("T", " "),
                  "duration_s": e["httpRequest"].get("latency"), "error": None, "trigger": "HTTP"} for e in reqs]
 
-    def start(self, job: str) -> dict:
+    def mapping_script(self) -> str | None:
+        """The bigquery-map-tables-vT.x.y.zip files in the input bucket root (a deployment is updated as one release,
+        so the zip there is the deployed function)."""
+        keys = []
+        for page in aws_client("s3").get_paginator("list_objects_v2").paginate(
+                Bucket=self.info["input_bucket"], Prefix="bigquery-map-tables-", Delimiter="/"):
+            keys += [x["Key"] for x in page.get("Contents", [])]
+        return " ".join(sorted(keys)) or None
+
+    def start(self, job: str, devices: list[str] | None = None) -> dict:
         """Call the job's HTTP function with an ID token (the functions accept any authenticated account). The URL
-        comes from earlier request logs (e.g. a Cloud Scheduler run); without one: The Cloud Scheduler steps."""
+        comes from earlier request logs (e.g. a Cloud Scheduler run); without one: The Cloud Scheduler steps.
+        devices (map-tables): Sent in this request's body only (Cloud Scheduler runs have no body = full mapping)."""
         import requests
         from google.oauth2 import service_account
         from google.auth.transport.requests import Request
@@ -326,17 +373,19 @@ class GoogleOps:
                  "click RESUME and FORCE RUN, then PAUSE after the run")
         if not reqs:
             return {"started": False, "note": "the function URL is unknown (no earlier HTTP request in the logs) - "
-                                              f"start it once in the console: {steps}"}
+                                              f"start it once in the console (full mapping): {steps}"}
         url = reqs[0]["httpRequest"]["requestUrl"].split("?")[0]
         tok = service_account.IDTokenCredentials.from_service_account_file(self.key_file, target_audience=url)
         tok.refresh(Request())
         try:
-            r = requests.post(url, headers={"Authorization": f"Bearer {tok.token}"}, timeout=(15, 20))
-            return {"started": True, "url": url, "http_status": r.status_code,
+            r = requests.post(url, headers={"Authorization": f"Bearer {tok.token}"}, timeout=(15, 20),
+                              **({"json": {"devices": devices}} if devices else {}))
+            return {"started": True, "url": url, "http_status": r.status_code, **({"devices": devices} if devices else {}),
                     "note": "finished within 20 s" if r.ok else r.text[:300]}
         except requests.exceptions.ReadTimeout:
-            return {"started": True, "url": url, "note": "running (no response within 20 s, as expected for a long "
-                                                         "run) - follow it with: logs --source " + job}
+            return {"started": True, "url": url, **({"devices": devices} if devices else {}),
+                    "note": "running (no response within 20 s, as expected for a long run) - follow it with: "
+                            "logs --source " + job}
 
 
 def ops():
@@ -371,6 +420,12 @@ def cmd_status(o) -> dict:
         out["function_24h"] = o.results_24h()
     except OpsError as e:
         out["function_24h"] = {"error": str(e)}
+    try:
+        script = o.mapping_script()
+    except Exception:  # noqa: BLE001 - informational
+        script = None
+    ver = mapping_version(script, o.info["cloud"])
+    out["map_tables_script"] = {"script": script, "device_runs": bool(ver and ver >= DEVICE_MAPPING_MIN[o.info["cloud"]])}
     out["jobs"] = {}
     for job in JOBS:
         try:
@@ -486,14 +541,41 @@ def cmd_diagnose(o, key: str) -> dict:
         n = sum(1 for t in lk.tables() if t.get("device") == dev)
         has_parquet = steps[-1][0] == "parquet" and "no Parquet folders" not in steps[-1][2]
         steps.append(["catalog", n > 0, f"{n} table(s) for {dev}" if n else
-                      f"no tables for {dev}" + (" - run the table mapping job (start --job map-tables): the Parquet "
-                                                "files exist" if has_parquet else " (nothing decoded yet)")])
+                      f"no tables for {dev}" + (f" - run the table mapping job for it (start --job map-tables --device "
+                                                f"{dev}): the Parquet files exist" if has_parquet else
+                                                " (nothing decoded yet)")])
     except Exception as e:  # noqa: BLE001
         steps.append(["catalog", None, f"not checked: {str(e)[:150]}"])
     return {"key": key, "steps": steps}
 
 
-def cmd_start(o, job: str, wait: bool, timeout: int | None = None) -> dict:
+def check_device_run(o, devices: list[str]) -> list[str]:
+    """A device run needs a mapping script with the devices argument (older ones ignore it = full run) and devices
+    with Parquet folders. Returns warnings."""
+    cloud = o.info["cloud"]
+    script = o.mapping_script()
+    ver = mapping_version(script, cloud)
+    if not ver or ver < DEVICE_MAPPING_MIN[cloud]:
+        need = "Glue script vG.7.0 (update the CloudFormation stack)" if cloud == "aws" else \
+            "bigquery-map-tables vT.6.0 (update the BigQuery Terraform deployment)"
+        raise OpsError(f"the deployed table mapping ({script or 'unknown version'}) does not support device runs: It "
+                       f"would map the full data lake. Needs {need}, or run without --device (full mapping)")
+    s3, warnings, found = aws_client("s3"), [], []
+    for d in devices:
+        if s3.list_objects_v2(Bucket=o.info["output_bucket"], Prefix=f"{d}/", MaxKeys=1).get("Contents"):
+            found.append(d)
+        else:
+            warnings.append(f"{d}: no Parquet folder in {o.info['output_bucket']} (nothing decoded yet) - skipped by "
+                            "the job")
+    if not found:
+        raise OpsError("none of the devices has Parquet files in the output bucket: Nothing to map. " + "; ".join(warnings))
+    return warnings
+
+
+def cmd_start(o, job: str, wait: bool, timeout: int | None = None, devices: list[str] | None = None) -> dict:
+    if devices and job != "map-tables":
+        raise OpsError("--device works with --job map-tables only (backlog: backlog.json; trip summary: aggregations.json)")
+    warnings = check_device_run(o, devices) if devices else []
     if timeout and not isinstance(o, AwsOps):
         raise OpsError("--timeout works on AWS only (the Google backlog function has a fixed 60 min timeout): Split the "
                        "backlog into smaller runs instead")
@@ -514,7 +596,9 @@ def cmd_start(o, job: str, wait: bool, timeout: int | None = None) -> dict:
         active = [r for r in o.runs(job, 3) if r["state"] in ("STARTING", "RUNNING", "STOPPING", "WAITING")]
         if active:
             raise OpsError(f"a {job} run is still {active[0]['state']} ({active[0]['id']}) - wait for it")
-    res = o.start(job, timeout) if isinstance(o, AwsOps) else o.start(job)
+    res = o.start(job, timeout, devices) if isinstance(o, AwsOps) else o.start(job, devices)
+    if warnings:
+        res["warnings"] = warnings
     if wait and isinstance(o, AwsOps):
         fails = 0
         while True:
@@ -543,6 +627,10 @@ def show(cmd: str, res) -> None:
         print(f"  control files: {', '.join(res['control_files']) or 'none'}"
               + (" (+ passwords.json)" if res["passwords_json"] else ""))
         print(f"  root DBCs:     {', '.join(res['root_dbcs']) or 'none'}")
+        m = res.get("map_tables_script") or {}
+        print(f"  table mapping: {m.get('script') or 'unknown'}"
+              + (" (device runs: start --job map-tables --device X)" if m.get("device_runs") else
+                 " (full runs only - device runs need the updated stack/Terraform)"))
         f = res["function_24h"]
         print("  function, last 24 h: " + (f["error"] if "error" in f else
               f"{f['invocations']} invocation(s)" + (f" {f['results']}" if f["results"] else "")
@@ -603,12 +691,15 @@ def main() -> int:
     s.add_argument("--job", choices=list(JOBS), required=True)
     s.add_argument("--wait", action="store_true", help="AWS: Poll every 30 s until the run ends")
     s.add_argument("--timeout", type=int, help="AWS: This run's limit in minutes (default: the job's timeout)")
+    s.add_argument("--device", "--devices", action="append", dest="devices",
+                   help="map-tables: Only re-map this device (repeat or comma separated), for this run only")
     a = ap.parse_args()
     use_env(a.env)
     try:
         o = ops()
         res = {"status": lambda: cmd_status(o), "logs": lambda: cmd_logs(o, a), "diagnose": lambda: cmd_diagnose(o, a.key),
-               "runs": lambda: o.runs(a.job, a.last), "start": lambda: cmd_start(o, a.job, a.wait, a.timeout)}[a.cmd]()
+               "runs": lambda: o.runs(a.job, a.last),
+               "start": lambda: cmd_start(o, a.job, a.wait, a.timeout, parse_devices(a.devices))}[a.cmd]()
     except OpsError as e:
         print(f"ERROR: {e}", file=sys.stderr)
         return 1

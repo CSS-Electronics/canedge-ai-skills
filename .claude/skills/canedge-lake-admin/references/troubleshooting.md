@@ -19,7 +19,7 @@ Execution history > Logs; console logs can lag up to 15 min), event emails via t
 Give the user the Intro steps. Control files: `control_files.py` with the Flexify S3 profile of the input container
 (it sees a generic S3 bucket, so tell the user yourself: `routing.json` has no effect on Azure, and the backlog /
 aggregation jobs stop after 60 min: split large backlogs). Data checks: `canedge-lake-query --synapse`; new devices/messages need a
-`synapse-map-tables-<id>` run.
+`synapse-map-tables-<id>` run (only some devices: `map_tables_devices.sh`, see canedge-lake-query synapse.md).
 
 ## Reading a function log
 
@@ -47,7 +47,7 @@ Failed AWS invocations are retried up to twice (asynchronous S3 events), and eac
 2. Function log for the key: None = the function never saw it (uploaded before the deployment -> backlog; trigger
    missing); a result line = see the table above
 3. Parquet `<session>_<split>.parquet` in the device's message folders (device ID from the log file header)
-4. Tables in the catalog: Parquet present but no table -> `start --job map-tables` (on request)
+4. Tables in the catalog: Parquet present but no table -> `start --job map-tables --device <device>` (on request)
 
 **No (new) data in Grafana**: Run 1-4 for a recent file of the device; then `canedge-lake-query` `lake_schema.py`
 for the device/message tables; then the dashboard: Time range where the data is, data source (`Amazon Athena` /

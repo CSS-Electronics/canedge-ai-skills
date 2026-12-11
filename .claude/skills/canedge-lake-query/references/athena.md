@@ -22,6 +22,7 @@ mapping scripts and the official Grafana-Athena templates (see the Parquet data 
 - The Athena user's keys (e.g. Grafana's) also work in a profile: Queries only, the query-only option for team members (S3 and canedge-lake-admin scripts stop with a clear message)
 - Tables are created by the Glue job `<uniqueid>-map-tables` (trigger `<uniqueid>-map-tables-on-demand`).
   New Parquet files for existing tables are queryable at once; NEW devices/messages need a new job run
+  (only some devices: canedge-lake-admin `start --job map-tables --device X`, Glue script vG.7.0+)
 
 ## Tables
 
