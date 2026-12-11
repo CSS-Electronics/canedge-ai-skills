@@ -1,4 +1,4 @@
-# CANedge2 Intro and Tools, FW 01.09.01
+# CANedge2 Intro and Tools, FW 01.10.01
 
 > Get started guide for the CANedge2 CAN/LIN data logger. This documentation covers introduction, device configuration, protocol-specific guidance (J1939, OBD2, CANopen etc), how to record data, data transfer, and data processing software/API tools. It is strongly recommended to also download the technical CANedge2 Docs and use these in combination with this introduction material. The CANedge2 Docs are also available in an AI/LLM-friendly text file version.
 > Online version: https://canlogger.csselectronics.com/canedge-getting-started/ce2/
@@ -20,7 +20,7 @@
   - [Firmware update tips]: How to migrate a CANedge Configuration File when upgrading firmware (PATCH vs MAJOR/MINOR) using the config editor, CANcloud, or the canedge_manager OTA batch manager.
 - [Record raw data]: How to record raw CAN/LIN data with the CANedge: preparation checklist, basic logging verification with LED indicators, and links to protocol-specific guides.
   - [Protocols]: Index of protocol-specific logging guides for the CANedge: OBD2, UDS, J1939, NMEA 2000, CANopen, CCP/XCP on CAN, and LIN bus.
-    - [Log OBD data]: Log OBD2 data with the CANedge: editor OBD tool, PID selection, transmit list creation, response filters, GPS-speed control signal to gate transmission, recording, and DBC decoding.
+    - [Log OBD data]: Log OBD2 data with the CANedge: editor OBD tool, PID selection, transmit list creation, response filters, GPS/IMU movement control signal to gate transmission, recording, and DBC decoding.
       - [Validate & log OBD PIDs (manual guide)]: Manual OBD2 PID validation guide: identify supported bit-rate, request CAN IDs (11/29-bit), protocol, and PIDs using partial config files when the OBD tool cannot be used.
     - [Log UDS data]: Log UDS data with the CANedge: Single Frame + Flow Control multi-frame requests, EV-specific partial configs (Nissan, Hyundai/Kia, VW), recording, and ISO-TP DBC decoding.
     - [Log J1939 data]: Log J1939 data with the CANedge: default broadcast configuration (auto bit-rate), DB9 adapter cables for trucks/tractors/Caterpillar, recording steps, and DBC decoding tips.
@@ -48,11 +48,10 @@
       - [S3 API]: S3 API use cases for CANedge: batch OTA updates, event-triggered log file processing, the canedge_browser Python library, and API examples for automation and integration.
       - [How to mount your S3 server on Linux]: Mount your CANedge S3 server as a Linux drive via s3fs: install on Debian-based systems, store access credentials in ~/.passwd-s3fs, and mount the bucket as a local folder.
     - [Tips & tricks (S3 server)]: Remote-transfer tips: pre-deployment testing, file-size optimisation, log-rate vs upload-rate sizing, smaller file split for unreliable links, secure password storage, and OTA workflow.
-    - [AWS S3 - manual deployment]: Manual AWS S3 bucket and IAM user setup for the CANedge (alternative to the CloudFormation template): CORS policy, AdministratorAccess attachment, and access-key generation.
     - [Install self-signed certificates on PC]: Install a self-signed TLS certificate on Windows (mmc + Trusted Root) or Linux (update-ca-certificates) so browsers and S3 tools trust your local CANedge MinIO server.
   - [Web server]: Use the CANedge2 WiFi web-server mode (FW 01.08.01+) to access the SD card without an S3 server: browser/REST API access, IP-discovery tips, and S3 vs web-server trade-off guidance.
   - [WiFi/S3 troubleshooting]: Troubleshoot CANedge2 WiFi/S3 connectivity: verify CANcloud login, 2.4 GHz access point requirement, smartphone hotspot compatibility test, syslog review, and contact procedure.
-- [Process your CAN/LIN data]: Overview of the CANedge processing toolchain: MF4 converters, MF4 decoders + Parquet data lakes, asammdf GUI, Python/MATLAB APIs, and Grafana/Power BI dashboards.
+- [Process your CAN/LIN data]: Overview of the CANedge processing toolchain: MF4 converters, MF4 decoders + Parquet data lakes, asammdf GUI, Python/MATLAB APIs, Grafana/Power BI dashboards and AI agents (CANedge AI skills).
   - [MF4 converters]: MF4 converters: convert CANedge MF4 logs to MF4/CSV/ASC/TRC for Vector/PEAK tooling. Also handles decryption (MFE), decompression (MFC), and demuxing of routed log files.
   - [MF4 decoders]: MF4 decoders: DBC-decode CANedge MF4 logs to CSV or Parquet for analysis or data lakes. Handles decryption/decompression/demuxing and ISO-TP / J1939-TP / NMEA Fast-Packet multi-frame data.
     - [Parquet data lake]: Set up a Parquet data lake to automatically DBC-decode CANedge MF4 logs into Parquet files: DBC preparation, local test, and links to AWS/Google/Azure/local deployment guides.
@@ -92,13 +91,14 @@
       - [Customize your dashboard (Grafana-Synapse dashboards)]: Customise your Grafana-Synapse dashboard: load a CANedge template, basics of panel/variable/transformation editing, and inspiration from the CSS Electronics dashboard playgrounds.
     - [PowerBI-Synapse dashboards]: Visualise CANedge CAN/LIN data in Power BI via an Azure Parquet data lake + Synapse. Includes the initial setup guide for the full dashboard stack.
       - [Set up PowerBI-Synapse]: Set up Power BI with Azure Synapse as data source on top of your CANedge Parquet data lake: prerequisites, Synapse query configuration, and Power BI connection setup.
+  - [AI agents]: Analyze CANedge data with AI agents like Claude Code via the open source CANedge AI skills - see our AI CAN data analysis article and the GitHub README to get started.
 
 ## Source files
 
 Full sources behind the automation and deployment steps in this document (not included here, fetch on demand):
 
 - [create-s3-input-bucket-v1.4.0.json](https://canlogger.csselectronics.com/canedge-getting-started/ce2/_static/files/log-file-tools/mdf4-decoders/stacks/latest-stacks-output/create-s3-input-bucket-v1.4.0.json): AWS CloudFormation template that creates the S3 input bucket and the IAM user the devices upload with
-- [data-lake-v4.5.0-vG.6.0.json](https://canlogger.csselectronics.com/canedge-getting-started/ce2/_static/files/log-file-tools/mdf4-decoders/stacks/latest-stacks-output/data-lake-v4.5.0-vG.6.0.json): AWS CloudFormation template for the Amazon Parquet data lake (summarised under 'Deployed resources' in the Amazon Parquet data lake section)
+- [data-lake-v4.5.0-vG.7.0.json](https://canlogger.csselectronics.com/canedge-getting-started/ce2/_static/files/log-file-tools/mdf4-decoders/stacks/latest-stacks-output/data-lake-v4.5.0-vG.7.0.json): AWS CloudFormation template for the Amazon Parquet data lake (summarised under 'Deployed resources' in the Amazon Parquet data lake section)
 - [canedge-mdftoparquet-automation](https://github.com/CSS-Electronics/canedge-mdftoparquet-automation): Source of the MF4-to-Parquet cloud functions (AWS Lambda/Glue, Google, Azure) incl. backlog, aggregation, events and custom signals
 - [canedge-google-cloud-terraform](https://github.com/CSS-Electronics/canedge-google-cloud-terraform): Terraform deployment of the Google input bucket, MF4-to-Parquet automation and BigQuery
 - [canedge-azure-cloud-terraform](https://github.com/CSS-Electronics/canedge-azure-cloud-terraform): Terraform deployment of the Azure input container, MF4-to-Parquet automation and Synapse
@@ -113,6 +113,8 @@ URL: https://canlogger.csselectronics.com/canedge-getting-started/ce2/introducti
 # CANedge2 - get started
 
 This guide provides a simple intro to each step of your workflow - including software/API tools.
+
+**Note:** Prefer to ask an AI assistant like ChatGPT or Claude? Then see our [Docs for AI](https://canlogger.csselectronics.com/canedge-getting-started/ce2/ai/#ref-docs-for-ai) section.
 
 ### Quick links
 
@@ -391,7 +393,7 @@ In this section we outline how to log OBD data with your CANedge.
 2. Click the bottom menu ‘car’ icon to open the ‘OBD tool’
 3. Use the default settings and select the parameters (PIDs) you wish to record
 4. Optionally add filters to only log the OBD responses
-5. Optionally add control signal to stop PID requests when the GPS-based speed is 0
+5. Optionally add a control signal to only send PID requests while the vehicle is moving (GPS/IMU)
 6. Click **Merge files** to add the OBD details to your existing Configuration File
 7. Click ‘Review changes’ and download the file to your SD (replacing the existing)
 8. Safely eject the SD and insert it into your device
@@ -408,7 +410,7 @@ In this section we outline how to log OBD data with your CANedge.
 4. Open the recorded MF4 in [asammdf](https://canlogger.csselectronics.com/canedge-getting-started/ce2/log-file-tools/asammdf-gui/) and [display the raw CAN trace](https://canlogger.csselectronics.com/canedge-getting-started/ce2/log-file-tools/asammdf-gui/raw-mdf4/)
 5. If your car responds you should see CAN frames with ID `0x7E8` in your data as below:
 
-![asammdf OBD2 7E8](https://canlogger1000.csselectronics.com/img/obd2-responses-raw-asammdf.png)
+![Trace filtered on ID 7E8 with one PID per response, e.g. 04 41 0C 18 F1 is engine speed (0x18F1 / 4 = 1596 rpm) and 03 41 0D 03 is 3 km/h](https://canlogger1000.csselectronics.com/img/obd2-responses-raw-asammdf.png)
 
 **Note:** If your raw data does not contain any ID `0x7E8` OBD2 responses, go to our ‘Validation’ section
 
@@ -416,11 +418,11 @@ In this section we outline how to log OBD data with your CANedge.
 
 ## DBC decode OBD2 data
 
-To DBC decode OBD2 data we recommend to use our free [`OBD2 DBC`](https://canlogger.csselectronics.com/files/dbc-files/obd-dbc-files-v4.3.zip).
+To DBC decode OBD2 data we recommend to use our free [`OBD2 DBC`](https://canlogger.csselectronics.com/files/dbc-files/obd-dbc-files-v4.5.zip).
 
 You can decode your data via the [processing tools](https://canlogger.csselectronics.com/canedge-getting-started/ce2/log-file-tools/) - start with [asammdf](https://canlogger.csselectronics.com/canedge-getting-started/ce2/log-file-tools/asammdf-gui/).
 
-![OBD2 data logger asammdf GUI](https://canlogger1000.csselectronics.com/img/obd2-data-canedge-canmod-gps.PNG)
+![OBD2 PIDs decoded via the OBD2 DBC in asammdf, e.g. engine RPM, vehicle speed and coolant temperature, next to the GPS route of the same drive](https://canlogger1000.csselectronics.com/img/obd2-data-canedge-canmod-gps.PNG)
 
 ---
 
@@ -448,7 +450,7 @@ The CANedge consumes <1W[^4], which is not an issue for your car battery in prac
 
 In most cases, the device also turns off with your vehicle ignition. However, if this is not the case then OBD2 requests may ‘wake up’ the car ECUs. In such scenarios consider below solutions:
 
-1. Turn transmission on/off via a control signal - e.g. GPS speed as supported by the OBD tool
+1. Turn transmission on/off via a [GPS/IMU movement control signal](https://canlogger.csselectronics.com/canedge-getting-started/ce2/record-data/internal-gnss-imu/#ref-gnss-movement-control) (OBD tool)
 2. Disconnect the device between trips
 3. Re-wire your OBD2 connector so that the power pin is linked to the ignition
 4. Use a [DB9-DB9/DC](https://www.csselectronics.com/products/db9-dc-can-bus-power-splitter) splitter and a [cigarette-to-DC](https://www.csselectronics.com/products/dc-cigarette-outlet-adapter) adapter to power the device
@@ -459,7 +461,7 @@ In most cases, the device also turns off with your vehicle ignition. However, if
 
 Some OBD2 communication involves multi-frame data, e.g. DTCs, VIN and more. To request such data, you need to use flow control frames - see our [OBD2 intro](https://www.csselectronics.com/pages/obd2-explained-simple-intro) for detailed examples. Below is an example request for the Vehicle Identification Number. You can DBC decode and visualize multi-frame data using the [MF4 decoders](https://canlogger.csselectronics.com/canedge-getting-started/ce2/log-file-tools/mdf4-decoders/) and e.g. [Grafana dashboards](https://canlogger.csselectronics.com/canedge-getting-started/ce2/log-file-tools/browser-dashboards/).
 
-![obd2-request-vin-multi-frame](https://canlogger1000.csselectronics.com/img/obd2-request-vin-multi-frame.png)
+![VIN request (service 09, PID 02) to physical ID 7E0, plus a Flow Control frame (30 00 00 ...) sent 50 ms later to release the multi-frame response](https://canlogger1000.csselectronics.com/img/obd2-request-vin-multi-frame.png)
 
 **Note:** The OBD tool also includes some ISO TP PIDs for the OBD2 protocol (e.g. DTCs, VIN). These use ‘physical’ request IDs (e.g. `7E0`) which may need to be changed in your use case
 
@@ -508,11 +510,11 @@ OBD may use 500K or 250K bit-rates - below lets you identify which one to use:
 
 [`bit-rate test 'partial config'`](https://canlogger.csselectronics.com/canedge-getting-started/ce2/_static/files/record/obd2/obd2-partial-configs/bit-rate-validation/500K/partial.json)
 
-![OBD2 bit-rate validated](https://canlogger1000.csselectronics.com/img/bit-rate-validated-obd2.png)
+![The PID 00 request (ID 7DF, data 02 01 00) is logged as a successful TX frame, which shows that the 500K bit-rate matches the vehicle](https://canlogger1000.csselectronics.com/img/bit-rate-validated-obd2.png)
 
 *Example 1: The bit-rate is confirmed to be valid due to successful TX frame*
 
-![OBD2 bit-rate wrong](https://canlogger1000.csselectronics.com/img/obd-wrong-bit-rate-can-error.png)
+![Only an Error Frame (Bit Stuffing Error) and no TX frame: The configured bit-rate does not match the vehicle, so retest with 250K](https://canlogger1000.csselectronics.com/img/obd-wrong-bit-rate-can-error.png)
 
 *Example 2: The bit-rate is confirmed to be invalid due to error frame and no TX frame*
 
@@ -550,11 +552,11 @@ Next, you can determine which OBD PIDs are supported based on the CAN trace:
 
 As an example, see below trace with responses to the `7DF` OBD2/OBDonEDS requests:
 
-![OBD2 supported PIDs](https://canlogger1000.csselectronics.com/img/asammdf-obd-validation-pid-test-responses.png)
+![Two ECUs (7E8, 7E9) respond to the 11-bit 7DF requests for PIDs 00, 20, 40, while the 29-bit 18DB33F1 requests get no response in this vehicle](https://canlogger1000.csselectronics.com/img/asammdf-obd-validation-pid-test-responses.png)
 
 If we copy the first response (ID `0x7E8`) bytes into the tool, we get below result for PID `0x00`:
 
-![OBD2 lookup tool example](https://canlogger1000.csselectronics.com/img/obd2-pid-lookup-tool-supported-pid.png)
+![PID 00 response bytes BE 3E A8 13 decoded as a 32-bit mask: Each bit flags one of PIDs 01-20, e.g. PID 0C (engine speed) is supported](https://canlogger1000.csselectronics.com/img/obd2-pid-lookup-tool-supported-pid.png)
 
 **Note:** A typical non-EV car may support 40-80 OBD PIDs out of the ~200 possible PIDs
 
@@ -581,9 +583,9 @@ We recommend below steps when creating a custom OBD transmit list:
 4. In the entry, copy all fields from the entry above
 5. In the data payload field, set the 3rd byte to match the hex PID value
 6. Update the entry name to something suitable, then repeat for the next PID
-7. When your list is complete, review all `period` and `offset` values
-8. Ensure the `offset` values ‘space out’ all messages by 300-500 ms[^6]
-9. Ensure `offset < period` for all entries, otherwise the Configuration File will be invalid
+7. When your list is complete, review all `period` and `delay` values
+8. Ensure the `delay` values ‘space out’ all messages by 300-500 ms[^6]
+9. Ensure `delay < period` for all entries, otherwise the Configuration File will be invalid
 
 ---
 [^1]: The vehicle ECUs may take some time to boot up and acknowledge CAN frames, hence it is useful to wait for a few minutes with the vehicle turned on
@@ -615,13 +617,13 @@ To request UDS data you need to know what CAN frames to send. In contrast to OBD
 
 In our [EV data pack](https://www.csselectronics.com/pages/ev-data-pack-electric-vehicles), we provide ‘partial’ configs that may be used for the following EVs:
 
-1. Nissan EVs (e.g. [Leaf](https://www.csselectronics.com/pages/nissan-leaf-can-bus-obd2-soc-state-of-charge), [Niro](https://www.csselectronics.com/pages/elecric-vehicle-telematics-dashboard-kia-niro-ev))
-2. Hyundai/Kia EVs (e.g. Kona, [EV6](https://www.csselectronics.com/pages/kia-ev6-can-bus-data-uds-dbc), Ioniq)
+1. Nissan EVs (e.g. [Leaf](https://www.csselectronics.com/pages/nissan-leaf-can-bus-obd2-soc-state-of-charge))
+2. Hyundai/Kia EVs (e.g. Kona, [EV6](https://www.csselectronics.com/pages/kia-ev6-can-bus-data-uds-dbc), [Niro](https://www.csselectronics.com/pages/elecric-vehicle-telematics-dashboard-kia-niro-ev), Ioniq)
 3. VW EVs (e.g. ID.3, ID.4, [Skoda Enyaq](https://www.csselectronics.com/pages/skoda-enyaq-can-bus-uds-dashboard), Audi Q4)
 
 For UDS requests, you often need to send a ‘Single Frame’ (SF) request followed by a ‘Flow Control’ (FC) frame to trigger a multi-frame response from the vehicle. This can be done as illustrated in below picture, where the Flow Control frame is delayed slightly vs. the Single Frame:
 
-![uds-transmit-list-single-frame-flow-control](https://canlogger1000.csselectronics.com/img/uds-transmit-list-single-frame-flow-control.png)
+![Each UDS request (service 22, e.g. DID 0101 to the BMS on 7E4) is followed 30 ms later by its Flow Control frame, with the next pair offset by 500 ms](https://canlogger1000.csselectronics.com/img/uds-transmit-list-single-frame-flow-control.png)
 
 ---
 
@@ -637,7 +639,7 @@ To DBC decode UDS data you need the associated DBC file. If you are not the manu
 
 UDS often involves multi-frame responses as per ISO TP. You can DBC decode and visualize multi-frame data using the [MF4 decoders](https://canlogger.csselectronics.com/canedge-getting-started/ce2/log-file-tools/mdf4-decoders/) and e.g. [Grafana dashboards](https://canlogger.csselectronics.com/canedge-getting-started/ce2/log-file-tools/browser-dashboards/) (see below EV6 example).
 
-![uds-ev6-electric-car-grafana-dashboard](https://canlogger1000.csselectronics.com/img/electric-vehicle-grafana-dashboard-uds.png)
+![Kia EV6 dashboard in Grafana: Battery current and state of charge decoded from multi-frame UDS responses, shown next to speed, temperatures and the GPS route](https://canlogger1000.csselectronics.com/img/electric-vehicle-grafana-dashboard-uds.png)
 
 ---
 
@@ -680,7 +682,7 @@ Once you have identified which adapter cable to use you can follow below steps:
 3. Disconnect the device from power and extract the SD card
 4. Open the MF4 in [asammdf](https://canlogger.csselectronics.com/canedge-getting-started/ce2/log-file-tools/asammdf-gui/) and [display the raw CAN trace](https://canlogger.csselectronics.com/canedge-getting-started/ce2/log-file-tools/asammdf-gui/raw-mdf4/) - it should look as below:
 
-![asammdf GUI J1939 raw data](https://canlogger1000.csselectronics.com/img/asammdf-j1939-raw-data-1.png)
+![Raw J1939 trace in asammdf: All frames use 29-bit extended IDs, e.g. 0x0CF00300, which holds PGN F003 (EEC2) sent from source address 00](https://canlogger1000.csselectronics.com/img/asammdf-j1939-raw-data-1.png)
 
 ---
 
@@ -690,21 +692,21 @@ To DBC decode J1939 data you need the associated DBC file. If you are not the eq
 
 You can decode your data via the [processing tools](https://canlogger.csselectronics.com/canedge-getting-started/ce2/log-file-tools/) - we recommend to start with [asammdf](https://canlogger.csselectronics.com/canedge-getting-started/ce2/log-file-tools/asammdf-gui/).
 
-![asammdf GUI J1939 decoded data](https://canlogger1000.csselectronics.com/img/asammdf-gui-j1939-data-decoded.png)
+![DBC decoded J1939 signals in asammdf, e.g. coolant, oil and intake air temperatures, plotted next to a GPS map of the same trip](https://canlogger1000.csselectronics.com/img/asammdf-gui-j1939-data-decoded.png)
 
 ---
 
 ## Advanced: Log J1939 on-request data
 
-In some cases, you may wish to log on-request J1939 data. To do so, you need to transmit the relevant J1939 request frame into the CAN bus - see also our [J1939 simple intro](https://www.csselectronics.com/screen/page/simple-intro-j1939-explained/language/en).
+In some cases, you may wish to log on-request J1939 data. To do so, you need to transmit the relevant J1939 request frame into the CAN bus - see also our [J1939 simple intro](https://www.csselectronics.com/pages/j1939-explained-simple-intro-tutorial).
 
-An example is PGN `65253` (`FEE5`) which contains the SPN Engine Hours. Below we show what the transmit message could look like for this particular PGN. There are two key things to note:
+An example is PGN `65253` (`FEE5`) which contains the SPN Engine Hours. Below we show what the transmit message could look like for this particular PGN. There are three key things to note:
 
 1. The transmit frame CAN ID is `18EAFFFA`, reflecting the J1939 request PGN `59904` (`EA00`)
 2. Note that we use a ‘global request’ (`0xFF`) and an arbitrary source address (`0xFA`)
 3. The data contains the requested PGN `FEE5` (note the byte ordering to `E5FE`)
 
-![CANedge J1939 on-request transmit frame](https://canlogger1000.csselectronics.com/img/j1939-transmit-message-request.png)
+![On-request J1939 frame: ID 18EAFFFA (request PGN EA00, global address FF, source FA) with data E5 FE 00 asks all ECUs for PGN FEE5 every 5 seconds](https://canlogger1000.csselectronics.com/img/j1939-transmit-message-request.png)
 
 **Note:** A vehicle might not respond to your request - and caution should be taken when transmitting[^1]
 
@@ -728,15 +730,15 @@ If you need to DBC decode and visualize J1939-73 DM1 messages to extract Diagnos
 
 Our J1939-73 DBC files ‘break out’ the DM01 message into the header and separate DTCs. When using the MF4 decoders, this results in separate tables per DTC, header and source address.
 
-![J1939-73 DM1 message decoding DTC](https://cdn.shopify.com/s/files/1/0579/8032/1980/files/j1939-73-dm1-dtc-decode-parquet-v3.png)
+![The MF4 decoders output one DM01 table per DTC slot, header and source address (e.g. _S0B), and the cloud functions add one combined CALC_DM01_DTC table](https://cdn.shopify.com/s/files/1/0579/8032/1980/files/j1939-73-dm1-dtc-decode-parquet-v3.png)
 
 For DM1 decoding and visualization, we recommend to use our [Grafana dashboard](https://canlogger.csselectronics.com/canedge-getting-started/ce2/log-file-tools/browser-dashboards/) integrations (Amazon, Google or Azure) as this enables you to easily add a custom DM1 message table as outlined in the [calculated signals](https://canlogger.csselectronics.com/canedge-getting-started/ce2/log-file-tools/mdf4-decoders/parquet-data-lake-advanced/custom-signals/) section. The new table is structured as below:
 
-![J1939-73 DM1 message Parquet file](https://cdn.shopify.com/s/files/1/0579/8032/1980/files/J1939-73-DM1-DTC-message-calculated.png)
+![Calculated DM1 table with one row per DTC and source address (SA), e.g. SA 11 reports SPN 797 with FMI 5 and an occurrence count (OCC) of 2](https://cdn.shopify.com/s/files/1/0579/8032/1980/files/J1939-73-DM1-DTC-message-calculated.png)
 
 With the calculated DM1 table you can easily visualize your DTCs in e.g. Grafana - and you can optionally also set up [event detection](https://canlogger.csselectronics.com/canedge-getting-started/ce2/log-file-tools/mdf4-decoders/parquet-data-lake-advanced/alerts/) to immediately get notified when a DTC is active (and see all historical events). See also our J1939-73 DM1 Grafana-Athena [playground](https://grafana.csselectronics.stellarhosted.com/d/j1939-73-dm01-truck/j1939-73-dm01-truck?orgId=1):
 
-![Grafana J1939-73 dashboard playground](https://canlogger1000.csselectronics.com/img/j1939-73-dm1-dashboard-grafana.png)
+![J1939-73 DM1 playground in Grafana: Active DTCs per source address with SPN and FMI names, next to warning lamp status, speed and engine data](https://canlogger1000.csselectronics.com/img/j1939-73-dm1-dashboard-grafana.png)
 
 ### Automatically look up DM1 SPN names and descriptions
 
@@ -777,11 +779,11 @@ To log NMEA 2000 data from a ship/boat, you need to find a suitable way to conne
 
 ## DBC decode NMEA 2000 data
 
-To DBC decode NMEA 2000 data you need the associated DBC file. If you are not the equipment manufacturer, you can purchase our [NMEa 2000 DBC file](https://www.csselectronics.com/products/nmea-2000-dbc-file-pgn-database), which contains 170+ PGNs and 1500+ signals. For most NMEA 2000 networks, this lets you decode the majority of the parameters.
+To DBC decode NMEA 2000 data you need the associated DBC file. If you are not the equipment manufacturer, you can purchase our [NMEA 2000 DBC file](https://www.csselectronics.com/products/nmea-2000-dbc-file-pgn-database), which contains 170+ PGNs and 1500+ signals. For most NMEA 2000 networks, this lets you decode the majority of the parameters.
 
 You can decode your data via the [processing tools](https://canlogger.csselectronics.com/canedge-getting-started/ce2/log-file-tools/) - we recommend to start with [asammdf](https://canlogger.csselectronics.com/canedge-getting-started/ce2/log-file-tools/asammdf-gui/).
 
-![nmea-2000-data-asammdf-gps-pitch-yaw-roll](https://www.csselectronics.com/cdn/shop/files/nmea-2000-data-asammdf-gps-pitch-yaw-roll.png)
+![NMEA 2000 data decoded in asammdf: Pitch, roll, yaw and rate of turn from a vessel, with its GPS position shown on a map of the bay](https://www.csselectronics.com/cdn/shop/files/nmea-2000-data-asammdf-gps-pitch-yaw-roll.png)
 
 ---
 
@@ -789,7 +791,7 @@ You can decode your data via the [processing tools](https://canlogger.csselectro
 
 NMEA 2000 often involves multi-frame responses via ‘Fast Packets’. This data has to be reassembled before it can be DBC decoded. You can DBC decode and visualize multi-frame data using the [MF4 decoders](https://canlogger.csselectronics.com/canedge-getting-started/ce2/log-file-tools/mdf4-decoders/) and e.g. [Grafana dashboards](https://canlogger.csselectronics.com/canedge-getting-started/ce2/log-file-tools/browser-dashboards/). This requires specifying which IDs/PGNs are to be interpreted as Fast Packets in the DBC file meta data (see the [MF4 decoder docs](https://canlogger.csselectronics.com/canedge-getting-started/ce2/log-file-tools/mdf4-decoders/)). Our NMEA 2000 DBC already includes this meta information and is therefore ready-to-use.
 
-![https://www.csselectronics.com/cdn/shop/files/nmea-2000-grafana-dashboard-boat-telematics-cloud](https://www.csselectronics.com/cdn/shop/files/nmea-2000-grafana-dashboard-boat-telematics-cloud.png)
+![NMEA 2000 boat dashboard in Grafana with engine, fuel, rudder and GPS data, decoded via the MF4 decoders, which also reassemble Fast Packet PGNs](https://www.csselectronics.com/cdn/shop/files/nmea-2000-grafana-dashboard-boat-telematics-cloud.png)
 
 ---
 
@@ -813,7 +815,7 @@ Some CANopen data is broadcast, meaning that you do not need to request it. Inst
 
 However, you can also configure the CANedge to actively request data via CANopen SDO messages (Service Data Objects) using SDO upload requests. This requires that you know what CAN ID (aka COB-ID) and data payload to transmit in order to request certain data.
 
-![canopen-sdo-upload-request.png](https://canlogger1000.csselectronics.com/img/canopen-sdo-upload-request.png)
+![SDO upload requests to node 1 (COB-ID 601): Command byte 40, then index 3001 in little-endian order (01 30) and sub-index 10 or 11](https://canlogger1000.csselectronics.com/img/canopen-sdo-upload-request.png)
 
 ---
 
@@ -825,11 +827,13 @@ To log CANopen data, simply connect the CANedge to your CANopen application with
 
 ## DBC decode CANopen data
 
-To DBC decode CANopen data you need the associated DBC file. In CANopen, DBC files are rarely used - though you may instead have CANopen EDS files (Electronic Data Sheet). In such cases, you can follow our [step-by-step guide](https://www.csselectronics.com/pages/canopen-eds-file-electronic-data-sheet#convert-eds-to-dbc) to convert your EDS to a DBC file.
+To DBC decode CANopen data you need the associated DBC file. CANopen devices rarely come with a DBC file, but usually with an EDS (Electronic Data Sheet) or DCF file.
 
-You can then decode your data via the [processing tools](https://canlogger.csselectronics.com/canedge-getting-started/ce2/log-file-tools/) - we recommend to start with [asammdf](https://canlogger.csselectronics.com/canedge-getting-started/ce2/log-file-tools/asammdf-gui/).
+We recommend converting your EDS/DCF via our free online [EDS to DBC converter](https://www.csselectronics.com/pages/eds-to-dbc-converter-canopen). Simply open your file, enter the node ID of the device and download the DBC. The conversion runs in your browser, so your EDS is never uploaded.
 
-![canopen-pdo-dbc-decode-can-bus-data](https://www.csselectronics.com/cdn/shop/files/canopen-pdo-dbc-decode-can-bus-data.png)
+You can then decode your data via the [processing tools](https://canlogger.csselectronics.com/canedge-getting-started/ce2/log-file-tools/) - we recommend to start with [asammdf](https://canlogger.csselectronics.com/canedge-getting-started/ce2/log-file-tools/asammdf-gui/). To understand the conversion, see our [EDS intro](https://www.csselectronics.com/pages/canopen-eds-file-electronic-data-sheet#eds-vs-dbc).
+
+![CANopen data decoded in asammdf, e.g. Vehicle_Speed and Vehicle_Odometer from the PDO with COB-ID 0x1C2, next to decoded SDO messages (0x582, 0x602)](https://www.csselectronics.com/cdn/shop/files/canopen-pdo-dbc-decode-can-bus-data.png)
 
 ---
 
@@ -855,7 +859,7 @@ For this purpose you should use our [canedge-ccp-xcp](https://github.com/CSS-Ele
 
 If you have any questions on using the script, [contact us](https://www.csselectronics.com/pages/contact-us).
 
-![CCP or XCP on CAN DAQ lists](https://canlogger1000.csselectronics.com/img/canedge-xcp-how-it-works-a2l.svg)
+![The Python tool turns an A2L file plus a CSV of measurements into a config with the DAQ transmit list and a matching DBC to decode the raw CCP/XCP log files](https://canlogger1000.csselectronics.com/img/canedge-xcp-how-it-works-a2l.svg)
 
 ---
 
@@ -893,11 +897,11 @@ In most use cases the CANedge acts as a LIN subscriber - sniffing existing LIN t
 
 The bit-rate, frame lengths and checksum information can be found in the [LDF](https://www.csselectronics.com/pages/ldf-lin-description-file) (LIN Description File) for your network. Below is an example of this from our [HELLA IBS case study](https://www.csselectronics.com/pages/hella-ibs-lin-bus-data-logger):
 
-![frame-table-lin-bus-canedge-config](https://canlogger1000.csselectronics.com/img/frame-table-lin-bus-canedge-config.png)
+![LIN frame entries from the HELLA IBS LDF: IDs 11 and 21 use 6 and 8 byte payloads, which differ from the default lengths derived from the ID](https://canlogger1000.csselectronics.com/img/frame-table-lin-bus-canedge-config.png)
 
 If the LIN bus has no existing LIN master (aka LIN publisher), then the CANedge can take this role. In this case you must configure the CANedge as a LIN publisher and enter your LIN schedule table in the ‘LIN-bus transmit list’ section. The LIN bus schedule can also be found in the LDF. The transmit list may consist of a mix of LIN headers (triggering data to be sent by other LIN nodes) and LIN frames including payloads (when the CANedge is to send information to other nodes). Below is an example from our HELLA IBS case study:
 
-![hella-ibs-lin-bus-transmit-list-canedge-master](https://www.csselectronics.com/cdn/shop/files/hella-ibs-lin-bus-transmit-list-canedge-master.png)
+![LIN schedule with the CANedge as master: Each entry is a header only (no data), repeated every 700 ms and offset in 50 ms steps to poll the IBS frames](https://www.csselectronics.com/cdn/shop/files/hella-ibs-lin-bus-transmit-list-canedge-master.png)
 
 ---
 
@@ -910,7 +914,7 @@ To log LIN data you typically need to create a custom wiring harness that matche
 3. Disconnect the device from power and extract the SD card
 4. Open the MF4 in [asammdf](https://canlogger.csselectronics.com/canedge-getting-started/ce2/log-file-tools/asammdf-gui/) and [display the raw LIN trace](https://canlogger.csselectronics.com/canedge-getting-started/ce2/log-file-tools/asammdf-gui/raw-mdf4/) - it should look as below:
 
-![asammdf-lin-bus-raw-data-trace](https://canlogger1000.csselectronics.com/img/asammdf-lin-bus-raw-data-trace.png)
+![Raw LIN trace in asammdf: Frame 0x21 repeats about every 100 ms, while 0x11 is marked TX because the CANedge itself publishes its 6 byte payload](https://canlogger1000.csselectronics.com/img/asammdf-lin-bus-raw-data-trace.png)
 
 ---
 
@@ -920,7 +924,7 @@ To DBC decode LIN data you need the associated LDF and/or DBC file. LDF decoding
 
 You can decode your data via the [processing tools](https://canlogger.csselectronics.com/canedge-getting-started/ce2/log-file-tools/) - we recommend to start with [asammdf](https://canlogger.csselectronics.com/canedge-getting-started/ce2/log-file-tools/asammdf-gui/).
 
-![asammdf-LIN-bus-LDF-data-visualize](https://www.csselectronics.com/cdn/shop/files/asammdf-LIN-bus-LDF-data-visualize.png)
+![HELLA IBS battery data decoded via the LDF in asammdf: State of charge drops from about 40% to 20% over the session, while state of health stays at 96%](https://www.csselectronics.com/cdn/shop/files/asammdf-LIN-bus-LDF-data-visualize.png)
 
 ---
 [^1]: Unless configured otherwise, the device assumes that the length of the LIN frame data payload is always defined by the message ID (bits 5 and 6 of the identifier): 00-31 (0x00-0x1F): DLC 2, 32-47 (0x20-0x2F): DLC 4, 48-63 (0x30-0x3F): DLC 8. Supports LIN 1.3 classic checksum and LIN 2.0 enhanced checksum format. By default, all frames except ID 0x3C and 0x3D use enhanced checksum
@@ -951,7 +955,6 @@ The simplest way to build filters is via the ‘filter builder’ editor tool:
 ### Tips & tricks
 
 - Optionally use your DBC files (without CSV data) to set filters
-- For J1939/ISOBUS/NMEA data, the tool lets you add PGN filters
 - The search box lets you search entries based on channel, ID, name, signal names and more
 - Use the ‘replace’ option if you only wish to record the selected IDs
 - Use ‘append to top’ to e.g. prescale certain IDs while recording all other IDs as-is
@@ -969,17 +972,25 @@ Below example would result in the following:
 3. `72A` is recorded once every 2nd time it occurs
 4. `18FFA43D` is recorded at the original broadcast frequency
 
-![CAN-ID-filter-example-canedge](https://canlogger1000.csselectronics.com/img/CAN-ID-filter-example-canedge.png)
+![Three acceptance filters: 'Time' 500 and 'Count' 2 prescalers thin out 70B and 72A, while 18FFA43D has no prescaler. Unmatched IDs are not recorded](https://canlogger1000.csselectronics.com/img/CAN-ID-filter-example-canedge.png)
 
 ---
 
-## Enable data compression
+## Recommended: Use ‘Simple’ prescaler (50%+ reduction)
 
-You can enable compression (in the LOG section) to reduce file size by **50-70%**.
+For 90%+ of use cases, the ‘Simple’ prescaler is ideal: It records a frame when its data changes - and otherwise about once per second. You keep the same data richness, but remove the duplicate frames that make up most of a typical log file. In our tests across 50+ datasets, applying this prescaler broadly across all CAN IDs resulted in **50%+** size reductions.[^2]
+
+![Simple prescaler (FW 01.10.01) applied to all CAN IDs cut file sizes by 29-90% across 17 real datasets, with a median of about 52%](https://www.csselectronics.com/cdn/shop/files/canedge-simple-prescaler-file-size-reduction.png)
+
+---
+
+## Recommended: Use data compression (50%+ reduction)
+
+You can enable compression (in the LOG section) to reduce file size by **50%+**.
 
 Note that your files will be converted from `MF4` to `MFC` in this case. The MF4 converters/decoders natively process `MFC` files, so for these tools there will be no ‘downside’ to this. If you use asammdf, you must first convert `MFC` files to `MF4` via the MF4 converter `mdf2mdf`.
 
-**Note:** If you record very large amounts of data (3+ MB/min), we recommend to use the `256 byte` window instead of the `1024 byte` window[^4]
+**Note:** If you record very large amounts of data (3+ MB/min), we recommend to use the `256 byte` window instead of the `1024 byte` window[^3]
 
 ---
 
@@ -989,28 +1000,37 @@ Finally, if you only need to record data under certain circumstances, you can us
 
 You can use the control signal to e.g. start logging based on a signal exceeding a limit, or a DTC being flipped. You can also control the behavior of CAN 1 based on a signal on CAN 2.
 
-In the [internal GNSS/IMU section](https://canlogger.csselectronics.com/canedge-getting-started/ce2/record-data/internal-gnss-imu/) we provide an example based on GPS speed.
+In the [internal GNSS/IMU section](https://canlogger.csselectronics.com/canedge-getting-started/ce2/record-data/internal-gnss-imu/#ref-gnss-movement-control) we provide an example based on GPS/IMU movement.
 
 Below we show how to start/stop logging based on Engine Speed (J1939):
 
 1. In the editor, show the ‘Advanced’ view and select CAN 1
 2. Set the ‘Reception (rx) initial state’ to `Disable`
 3. In the Control section, set the ‘Control reception (rx) state’ to `Enable`
-4. In the Start/Stop sections, enter the signal decoding details[^3]
+4. In the Start/Stop sections, enter the signal decoding details[^4]
 5. Set the Start trigger low to 200 and the high to an arbitrarily high number
 6. Set the Stop trigger low to 0 and the high to 199
 
-Below ‘partial config’ contains this example[^2]:
+Below ‘partial config’ contains this example[^5]:
 
-[`FW 01.09, J1939 engine speed control signal 'partial config'`](https://canlogger.csselectronics.com/canedge-getting-started/ce2/_static/files/record/control-signal/j1939-engine-speed-control-signal-can1.json)
+[`FW 01.10, J1939 engine speed control signal 'partial config'`](https://canlogger.csselectronics.com/canedge-getting-started/ce2/_static/files/record/control-signal/j1939-engine-speed-control-signal-can1.json)
 
-![j1939-pgn-filter-example-canedge](https://canlogger1000.csselectronics.com/img/j1939-control-signal-start-stop-canedge-v2.png)
+![Start trigger reading J1939 EEC1 engine speed (bit 24, 16 bits, 0.125 rpm/bit) from ID F00400, where mask 3FFFF00 ignores priority and source address](https://canlogger1000.csselectronics.com/img/j1939-control-signal-start-stop-canedge-v2.png)
+
+---
+
+## Use AI agents
+
+AI agents like Claude Code can optimize your filters based on your log/DBC files.
+
+See the [AI agents](https://canlogger.csselectronics.com/canedge-getting-started/ce2/log-file-tools/ai-agents/) section and this [example](https://www.csselectronics.com/pages/can-bus-data-analysis-ai-llm-claude#showcase-2).
 
 ---
 [^1]: Make sure the log file is recorded with the ‘default filters’ (where the device records everything at the raw frequency)
-[^2]: You can load this into your own Configuration File with the ‘Partial config loader’ editor tool
-[^3]: You can find the decoding details via your DBC file. Optionally, you can use our [DBC editor](https://www.csselectronics.com/pages/dbc-editor-can-bus-database) to load your DBC file to identify the various fields
-[^4]: If you are recording a lot of data per minute, the highest compression window can result in reduced performance for other tasks, e.g. affecting the upload speed of CANedge2/CANedge3 devices. For such cases, it is recommended to use a smaller compression window
+[^2]: Avoid prescalers (incl. Simple) on J1939 transport protocol PGNs (TP.CM `0xEC00` and TP.DT `0xEB00`), as dropped frames break the reassembly of multi-frame messages (e.g. DM1). Add filters for these PGNs without a prescaler above your other filters
+[^3]: If you are recording a lot of data per minute, the highest compression window can result in reduced performance for other tasks, e.g. affecting the upload speed of CANedge2/CANedge3 devices. For such cases, it is recommended to use a smaller compression window
+[^4]: You can find the decoding details via your DBC file. Optionally, you can use our [DBC editor](https://www.csselectronics.com/pages/dbc-editor-can-bus-database) to load your DBC file to identify the various fields
+[^5]: You can load this into your own Configuration File with the ‘Partial config loader’ editor tool
 
 ---
 
@@ -1101,7 +1121,7 @@ Alternatively, you can use the [MF4 decoders](https://canlogger.csselectronics.c
 
 If you use the CANmod.router in a [Parquet data lake integration](https://canlogger.csselectronics.com/canedge-getting-started/ce2/log-file-tools/mdf4-decoders/parquet-data-lake/), the same principle applies in how the DBC is added in your input bucket next to the other DBC files.
 
-![demux-data-canmod-router-dbc-mf4-decoders](https://canlogger1000.csselectronics.com/img/canmod-router-demux-mdf2parquet.png)
+![MF4 decoder input folder: can2-canmod-router.dbc demuxes the CANmod.router data on CAN2, and the can11-can14 DBCs decode the demuxed channels](https://canlogger1000.csselectronics.com/img/canmod-router-demux-mdf2parquet.png)
 
 ### Use ‘filter builder’ tool
 
@@ -1115,7 +1135,7 @@ The CANedge real-time clock (RTC) can be synchronized via a CAN message. This mi
 
 The CANedge Docs contain a detailed example on how to configure this. For a ‘quick start’ you can use below partial config file, which you can load via the [partial config loader](https://canlogger.csselectronics.com/canedge-getting-started/ce2/configure-device/config-tools/) tool. This config assumes you’re using the default CANmod.gps CAN IDs and syncs the CANedge RTC based on the CANmod.gps `Epoch` signal when `TimeConfirmed` is true[^8].
 
-[`FW 01.09, RTC CAN sync 'partial config'`](https://canlogger.csselectronics.com/canedge-getting-started/ce2/_static/files/record/can-rtc-sync/canmod-gps-rtc-sync.json)
+[`FW 01.10, RTC CAN sync 'partial config'`](https://canlogger.csselectronics.com/canedge-getting-started/ce2/_static/files/record/can-rtc-sync/canmod-gps-rtc-sync.json)
 
 ---
 [^1]: The CANmod.router uses `1M/4M` CAN FD by default on the primary CAN. Other CANmod devices use the `250K` bit-rate as default, which matches the default for the `Bit-rate standard` field of the CANedge. If you are using a custom bit-rate on the CANmod, you should update the CANedge bit-rate accordingly. Note that the CANedge ‘bit-rate auto detection’ feature does not work if a single CANmod is connected on CAN CH2
@@ -1126,7 +1146,7 @@ The CANedge Docs contain a detailed example on how to configure this. For a ‘q
 [^6]: This can e.g. be done via a DB9-DB9/DB9 adapter as per pictures on the CANmod product pages
 [^7]: We recommend demuxing to CAN channels 11, 12, …. This matches the CANmod.router DBC (which assumes ID 0x10 maps to CAN11-14 and 0x12 to CAN15-18) and ensures there will be no overlap vs. CAN9 (GPS/IMU). You can find more demuxing examples in the MF4 to MF4 converter documentation
 [^8]: Using a GNSS based `Epoch` signal enables high-precision RTC synchronization and will result in far more precise synchronization vs. e.g. network-based RTC synchronization
-[^9]: The DBC assumes you connect the CANmod.router to the CANedge CH2 with default configuration. If you deviate from this (e.g. by using customer CAN IDs for the muxed data or daisy chaining multiple routers), then the DBC must be updated accordingly
+[^9]: The DBC assumes you connect the CANmod.router to the CANedge CH2 with default configuration. If you deviate from this (e.g. by using custom CAN IDs for the muxed data or daisy chaining multiple routers), then the DBC must be updated accordingly
 
 ---
 
@@ -1154,7 +1174,7 @@ The internal GNSS/IMU data is recorded in ‘CAN Channel 9’, an internal pseud
 
 Note that most software tools (asammdf GUI, Python API, …) support loading multiple DBC files, so that you can in parallel load DBC files relating to CAN Channel 1 and/or 2.
 
-[`can9-database-01.09.dbc`](https://canlogger.csselectronics.com/canedge-getting-started/ce2/_static/files/dbc-files/can9-database-01.09.dbc)
+[`can9-database-01.10.dbc`](https://canlogger.csselectronics.com/canedge-getting-started/ce2/_static/files/dbc-files/can9-database-01.10.dbc)
 
 ---
 
@@ -1174,11 +1194,15 @@ In addition, you should align the device correctly as described in the [CANedge2
 
 ---
 
-## Use GPS speed to start/stop logging/transmission
+## Use GPS/IMU movement to start/stop logging/transmission
 
-A common way to start/stop your CANedge logging and transmission is by using a speed signal from the CANedge internal GPS/IMU. This is useful to e.g. avoid battery drainage when a transmitting device remains powered on while the vehicle ignition is off - or simply to only record data when a vehicle is actively driving.
+A common way to start/stop your CANedge logging and transmission is by using the CANedge internal GPS/IMU to detect if the vehicle is moving. This is useful to e.g. avoid battery drainage when a transmitting device remains powered on while the vehicle ignition is off - or simply to only record data when a vehicle is actively driving.
 
-Below we provide a ‘partial’ Configuration File, which starts logging/transmission on CAN1/CAN2/CAN9 when the Speed signal is above `0.2 m/s` - and stops when below `0.19 m/s`. You can load this into your own Configuration File with the [partial config loader](https://canlogger.csselectronics.com/canedge-getting-started/ce2/configure-device/config-tools/) tool.[^4]
+Below we provide a ‘partial’ Configuration File, which starts logging/transmission on CAN1/CAN2/CAN9 after `1 second` of movement - and stops after `3 minutes` of standstill. It uses the `GnssMovement` message (FW 01.10.XX+), so short stops (e.g. at traffic lights) do not interrupt your data. Load it into your Configuration File via the [partial config loader](https://canlogger.csselectronics.com/canedge-getting-started/ce2/configure-device/config-tools/) tool.[^4]
+
+[`FW 01.10 (incl. GNSS/IMU)`](https://canlogger.csselectronics.com/canedge-getting-started/ce2/_static/files/record/control-signal/control-signal-internal-gps-01.10.json)
+
+For FW 01.09.XX, use the speed-based version (start above `0.2 m/s`, stop below `0.19 m/s`):
 
 [`FW 01.09 (incl. GNSS/IMU)`](https://canlogger.csselectronics.com/canedge-getting-started/ce2/_static/files/record/control-signal/control-signal-internal-gps-example.json)
 
@@ -1190,7 +1214,7 @@ The CANedge real-time clock (RTC) can be synchronized via a CAN message. This mi
 
 The CANedge Docs contain a detailed example on how to configure this. For a ‘quick start’ you can use below partial config file, which you can load via the [partial config loader](https://canlogger.csselectronics.com/canedge-getting-started/ce2/configure-device/config-tools/) tool. This syncs the CANedge RTC based on the internal GPS `Epoch` signal when `TimeConfirmed` is true[^3].
 
-[`FW 01.09, RTC CAN sync 'partial config'`](https://canlogger.csselectronics.com/canedge-getting-started/ce2/_static/files/record/can-rtc-sync/internal-gps-rtc-sync.json)
+[`FW 01.10, RTC CAN sync 'partial config'`](https://canlogger.csselectronics.com/canedge-getting-started/ce2/_static/files/record/can-rtc-sync/internal-gps-rtc-sync.json)
 
 ---
 
@@ -1211,7 +1235,7 @@ Below is a step-by-step guide:
 9. Set the source ID format and ID to match the source message (e.g. ‘11-bit’ and ‘67’)
 10. Specify the output channel ID format and ID as per your preference (e.g. ‘11-bit’ and ‘507’)
 
-![routing-example-gnss-position.png](https://canlogger1000.csselectronics.com/img/routing-example-gnss-position.png)
+![Routing rule that outputs the internal GnssPos message (ID 0x67, 5 Hz) onto CAN-1 as ID 0x507, e.g. to use the CANedge as a GPS-to-CAN module](https://canlogger1000.csselectronics.com/img/routing-example-gnss-position.png)
 
 ---
 [^1]: Note that sensor fusion is only supported in automotive applications. Some messages, such as Attitude (roll, pitch, heading), are only valid when sensor fusion is active.
@@ -1365,7 +1389,7 @@ To enable WiFi data transfer in station mode, you’ll need a WiFi access point:
 2. Add the WiFi access point SSID (name) and password in your Configuration File
 3. Check if the device connects[^1]
 
-![CANedge2 WiFi Access Point List](https://canlogger1000.csselectronics.com/img/wifi-access-point-list.png)
+![Access point list in the CANedge2 config editor: Add an SSID and password per entry. With several entries, the device tries the known networks found in list order](https://canlogger1000.csselectronics.com/img/wifi-access-point-list.png)
 
 ---
 
@@ -1382,7 +1406,7 @@ There are multiple options that you can use as WiFi access points, depending on 
 **Note:** If you’re using our [3G/4G USB router](https://www.csselectronics.com/screen/product/4g-usb-hotspot-router), follow our [setup guide](https://canlogger.csselectronics.com/canedge-getting-started/ce2/transfer-data/wifi-access-point/usb-hotspot/)
 
 ---
-[^1]: If you are using the CANedge2 to connect to an S3 server, make sure the S3 details are added before testing the connectivity. The blue LED lights up when the device connects to the WiFi access point. The device will do so when it attempts to upload files or WiFi-sync the real-time clock. If the blue LED is not lit up, it can either be because the CANedge is not actively trying to upload files (e.g. if no log files are on the SD card) or if it is unable to connect to the configured WiFi access point. Note that for the S3 interface the CANedge2 will only attempt to connect if you’ve added your S3 details (and the device e.g. has log files to upload) or if it is syncing the RTC via WiFi. It can be difficult to direcltly use the WiFi LED to monitor proper connectivity - instead we recommend to evaluate this based on whether your files are correctly uploaded to S3
+[^1]: If you are using the CANedge2 to connect to an S3 server, make sure the S3 details are added before testing the connectivity. The blue LED lights up when the device connects to the WiFi access point. The device will do so when it attempts to upload files or WiFi-sync the real-time clock. If the blue LED is not lit up, it can either be because the CANedge is not actively trying to upload files (e.g. if no log files are on the SD card) or if it is unable to connect to the configured WiFi access point. Note that for the S3 interface the CANedge2 will only attempt to connect if you’ve added your S3 details (and the device e.g. has log files to upload) or if it is syncing the RTC via WiFi. It can be difficult to directly use the WiFi LED to monitor proper connectivity - instead we recommend to evaluate this based on whether your files are correctly uploaded to S3
 [^2]: If you’re using a corporate WiFi network, make sure to check if e.g. firewalls may block connectivity. Further, potentially relevant ports may be blocked by default (e.g. port `80`, `443`, `123`, `9000`)
 
 ---
@@ -1492,7 +1516,7 @@ The CANedge2 can be used with multiple cloud servers for convenience and scalabi
 
 ### Example: CANedge2 AWS S3 server configuration
 
-![CANedge configuration details AWS S3](https://canlogger1000.csselectronics.com/img/AWS-S3-config-example.png)
+![AWS S3 example config: The region must match the bucket region (here us-east-1). Port 80 is plain HTTP, while TLS needs https://, port 443 and a server certificate](https://canlogger1000.csselectronics.com/img/AWS-S3-config-example.png)
 
 ### AWS S3 - user policies
 
@@ -1518,7 +1542,7 @@ For some use cases, you may want to replace this policy - or add separate users.
 
 ### Example: CANedge2 Google Cloud S3 server configuration
 
-![CANedge configuration details Google Cloud S3](https://canlogger1000.csselectronics.com/img/google-cloud-example-config.png)
+![Google Cloud example config: The endpoint is storage.googleapis.com, the region is the bucket location (here europe-west6) and the keys are a Google HMAC key pair](https://canlogger1000.csselectronics.com/img/google-cloud-example-config.png)
 
 ---
 
@@ -1539,7 +1563,7 @@ Azure does not support S3 natively - but you can add a [Flexify S3 gateway](http
 
 ### Example: CANedge2 Azure-Flexify Cloud S3 server configuration
 
-![CANedge configuration details Azure-Flexify](https://canlogger1000.csselectronics.com/img/azure-flexify-config-example.png)
+![Azure via Flexify example config: The endpoint is the Flexify S3 gateway, the bucket name is your Blob Storage container and the region field is not used](https://canlogger1000.csselectronics.com/img/azure-flexify-config-example.png)
 
 **Note:** Once you’ve verified the initial connection, select the endpoint with the most nearby region[^6]. Note that for the regional Flexify endpoints, you must [enable TLS to connect](https://canlogger.csselectronics.com/canedge-getting-started/ce2/transfer-data/s3-server/https/cloud/)
 
@@ -1549,7 +1573,7 @@ Azure does not support S3 natively - but you can add a [Flexify S3 gateway](http
 
 ## Scaleway [EU sovereign cloud]
 
-If you prefer to use a 100% EU sovereign cloud, we recommend Scaleway[^9]:
+If you prefer to use a 100% EU sovereign cloud, we recommend Scaleway[^10]:
 
 1. [Sign up](https://www.scaleway.com/en/) for an account
 2. Click ‘Create/Object Storage Bucket’ in the top menu
@@ -1566,7 +1590,7 @@ If you prefer to use a 100% EU sovereign cloud, we recommend Scaleway[^9]:
 
 ### Example: CANedge2 Scaleway S3 server configuration
 
-![CANedge configuration details Scaleway](https://canlogger1000.csselectronics.com/img/scaleway-config-example.png)
+![Scaleway example config: Endpoint and region both reflect the region chosen when creating the bucket (here nl-ams, Amsterdam), plus the canedge application API key](https://canlogger1000.csselectronics.com/img/scaleway-config-example.png)
 
 ### Update bucket CORS to use CANcloud (optional)
 
@@ -1587,10 +1611,10 @@ If you set up multiple buckets, you can follow below steps to manage bucket acce
 
 ## Other clouds
 
-You can also use other S3 clouds like [Wasabi](https://wasabi.com/) or [DigitalOcean](https://www.digitalocean.com/products/spaces/). Setting these up is similar to e.g. AWS and hence not described in detail here. Note that if you aim to setup e.g. automated data processing, data lakes or dashboards, we recommend using Amazon S3[^9].
+You can also use other S3 clouds like [Wasabi](https://wasabi.com/) or [DigitalOcean](https://www.digitalocean.com/products/spaces/). Setting these up is similar to e.g. AWS and hence not described in detail here[^9]. Note that if you aim to setup e.g. automated data processing, data lakes or dashboards, we recommend using Amazon S3[^10].
 
 ---
-[^1]: The link opens an AWS CloudFormation ‘quick-create’ stack. This is a concept that allows for deploying pre-defined resources within your AWS account. The linked template creates an S3 bucket and a new IAM user with full access to the S3 bucket (but nothing else). The template also adds the CORS policy required for you to access the S3 bucket via CANcloud. If you are not the AWS account owner, you can forward the guide to the relevant persons. If you prefer a more ‘manual’ setup, see our [original step-by-step guide](https://canlogger.csselectronics.com/canedge-getting-started/ce2/transfer-data/s3-server/aws-s3-manual-setup/)
+[^1]: The link opens an AWS CloudFormation ‘quick-create’ stack. This is a concept that allows for deploying pre-defined resources within your AWS account. The linked template creates an S3 bucket and a new IAM user with full access to the S3 bucket (but nothing else). The template also adds the CORS policy required for you to access the S3 bucket via CANcloud. If you are not the AWS account owner, you can forward the guide to the relevant persons
 [^2]: The bucket will be created in the region that is currently active in your AWS console, which will generally be recommended if your deployment is near your own location. You can optionally change the region by changing this in the AWS console upper right corner. Selecting a region near your device deployment is key to ensuring fast data transfer rates
 [^3]: We recommend to keep the AWS stack, as it makes it quicker to later on deploy e.g. automation workflows. If you do delete it, however, your deployed S3 input bucket and IAM user remain as-is
 [^4]: Flexify may give a warning regarding invalid credentials when you attach the storage account, but this can be ignored
@@ -1598,7 +1622,8 @@ You can also use other S3 clouds like [Wasabi](https://wasabi.com/) or [DigitalO
 [^6]: If you are e.g. in EU and only have US based Flexify endpoints available, consider creating an Azure Blob Storage container in a US region as well to minimize the total latency for the CANedge
 [^7]: If possible, we recommend using the Flexify service option as it is easy to set up. However, if you strictly need to self-host Flexify you can follow the guide. Note, however, that this setup is much more advanced and that we cannot support on e.g. enabling TLS on self-hosted Flexify gateways. If you use the self-hosted setup, ensure you select ‘path-style’ in the CANedge S3 configuration
 [^8]: To find the Scaleway user/app IDs click your account icon and select ‘IAM’. Select your user and click ‘Copy ID’ to get the `<user_id>`. Next, navigate to your application and copy the ID as your `<app_id>`
-[^9]: We enable plug & play automation work flows for the top 3 clouds (Amazon, Google Cloud, Azure) with particular support for Amazon. This is useful if your use case requires automated data processing, the creation of data lakes and/or dashboard visualization. Here we strongly recommend to use Amazon S3, though Google Cloud and Azure can also be used. However, using other clouds are not recommended in this case as you will need to setup any automation from scratch on your own
+[^9]: If you set up your S3 bucket manually (e.g. an AWS bucket without our template), add [this CORS JSON](https://canlogger1000.csselectronics.com/files/cors-config.json) to the bucket’s CORS settings so you can access it via CANcloud
+[^10]: We enable plug & play automation work flows for the top 3 clouds (Amazon, Google Cloud, Azure) with particular support for Amazon. This is useful if your use case requires automated data processing, the creation of data lakes and/or dashboard visualization. Here we strongly recommend to use Amazon S3, though Google Cloud and Azure can also be used. However, using other clouds are not recommended in this case as you will need to setup any automation from scratch on your own
 
 ---
 
@@ -1618,13 +1643,15 @@ The CANedge2 lets you upload data via HTTP or HTTPS. HTTP is simpler to setup/ma
 
 ## Ready-to-use TLS certificates (AWS, Google, Azure, Scaleway)
 
-Here we describe how to enable TLS for AWS, Google Cloud, Azure-Flexify[^3] and Scaleway[^4]:
+Here we describe how to enable TLS for AWS, Google Cloud, Azure-Flexify[^3] and Scaleway[^5]:
 
 1. Download the relevant pre-built from below to your device SD card root
 2. Update your Configuration File endpoint with `https://` and port `443`[^1]
 3. Test your connectivity before final deployment[^2]
 
 [`AWS`](https://canlogger.csselectronics.com/canedge-getting-started/ce2/_static/files/transfer/https-certificates/aws/certs_server.p7b) | [`Google Cloud`](https://canlogger.csselectronics.com/canedge-getting-started/ce2/_static/files/transfer/https-certificates/google/certs_server.p7b) | [`Azure-Flexify`](https://canlogger.csselectronics.com/canedge-getting-started/ce2/_static/files/transfer/https-certificates/flexify/certs_server.p7b)  | [`Scaleway`](https://canlogger.csselectronics.com/canedge-getting-started/ce2/_static/files/transfer/https-certificates/scaleway/certs_server.p7b)
+
+**Note:** For Google, use a regional endpoint (e.g. `https://storage.europe-west1.rep.googleapis.com`)[^4]
 
 ---
 
@@ -1651,7 +1678,8 @@ For production setups and large scale applications, it is recommended that you e
 [^1]: When updating the Configuration File of an already-connected CANedge, ensure that you’re updating the S3 Configuration File rather than the SD. Otherwise the SD changes will be over-written by an OTA update when the device connects to S3. Alternatively, delete the S3 Configuration File before making changes to the SD Configuration File
 [^2]: Note that deployment with our TLS bundle is still subject to the risk of a change in the default root CA - so make sure to check if any CA changes are scheduled and deploy at your own risk
 [^3]: The Azure-Flexify certificate assumes that you are running the integration as per our [guide](https://canlogger.csselectronics.com/canedge-getting-started/ce2/transfer-data/s3-server/clouds/) (not via a self-hosted VM in Azure)
-[^4]: Changelog: [`TLS certificates`](https://canlogger.csselectronics.com/canedge-getting-started/ce2/_static/files/transfer/https-certificates/changelog.txt)
+[^4]: Replace `europe-west1` with your bucket region and set the request style to path-style
+[^5]: Changelog: [`TLS certificates`](https://canlogger.csselectronics.com/canedge-getting-started/ce2/_static/files/transfer/https-certificates/changelog.txt)
 
 ---
 
@@ -1691,7 +1719,7 @@ Below we outline how you can set up a **local server** on your Windows PC:
 
 Below are example Configuration File details for a MinIO S3 server ([editor view](https://canlogger.csselectronics.com/canedge-getting-started/ce2/configure-device/config-tools/) and JSON). Note that the region should be set to `us-east-1` (default value used by MinIO).
 
-![CANedge2 configuration details MinIO S3](https://canlogger1000.csselectronics.com/img/MinIO-S3-config-example_v2.png)
+![CANedge2 MinIO example config: The endpoint is the host PC's local IP on port 9000, with region us-east-1 (MinIO default) and path-style requests for an IP endpoint](https://canlogger1000.csselectronics.com/img/MinIO-S3-config-example_v2.png)
 ```text
 "server": {
           "endpoint": "http://192.168.1.179",
@@ -1717,7 +1745,7 @@ If you later need to start this server again, you can optionally create a `*.bat
 
 MinIO supports a powerful ‘console’ view that offers a graphical user interface for controlling your MinIO S3 settings and monitoring your data flow. This can be viewed as a ‘server management tool’, while CANcloud can be viewed as a ‘device & data management tool’.
 
-![MinIO S3 console](https://canlogger1000.csselectronics.com/img/minio-console.png)
+![The MinIO console dashboard shows server uptime, capacity, bucket and object counts plus S3 traffic, useful for monitoring incoming log file uploads](https://canlogger1000.csselectronics.com/img/minio-console.png)
 
 ---
 
@@ -1850,6 +1878,8 @@ The CANedge2 uploads files to an S3 server. This enables the use of any S3 compa
 2. [Mount S3 as local drive](https://canlogger.csselectronics.com/canedge-getting-started/ce2/transfer-data/s3-server/server-tools/other-s3-tools/) - map your S3 server as a local drive for easier access
 3. [OTA batch tool](https://canlogger.csselectronics.com/canedge-getting-started/ce2/transfer-data/s3-server/server-tools/s3-ota-batch-manager/) - batch-update your Configuration Files and Firmware over-the-air
 4. [S3 API](https://canlogger.csselectronics.com/canedge-getting-started/ce2/transfer-data/s3-server/server-tools/s3-api/) - automate e.g.  log file processing and over-the-air updates via the S3 API
+
+**Note:** AI agents can manage your S3 bucket for you - see [AI agents](https://canlogger.csselectronics.com/canedge-getting-started/ce2/log-file-tools/ai-agents/) and this [example](https://www.csselectronics.com/pages/can-bus-data-analysis-ai-llm-claude#showcase-5)
 
 **Note:** Note that the above tools are 100% optional. You can use any other S3 compatible tools to manage your server (e.g. MinIO client, AWS CLI, …)
 
@@ -2096,6 +2126,7 @@ Typical use cases for the S3 API include:
 2. Our [OTA batch manager](https://canlogger.csselectronics.com/canedge-getting-started/ce2/transfer-data/s3-server/server-tools/s3-ota-batch-manager/) lets you batch update devices over-the-air
 3. Our [canedge_browser](https://github.com/CSS-Electronics/api-examples) lets you list log files on S3 for selected devices & time periods
 4. Our [API examples](https://github.com/CSS-Electronics/api-examples) library on github has multiple examples of using the S3 API
+5. Our [CANedge AI skills](https://canlogger.csselectronics.com/canedge-getting-started/ce2/log-file-tools/ai-agents/) let AI agents use the S3 API, e.g. for OTA updates
 
 ---
 
@@ -2412,34 +2443,6 @@ In particular, be careful in changing the following settings over-the-air:
 
 ---
 
-[AWS S3 - manual deployment]:
-Path: Transfer data > S3 server > AWS S3 - manual deployment
-URL: https://canlogger.csselectronics.com/canedge-getting-started/ce2/transfer-data/s3-server/aws-s3-manual-setup/
-
-# AWS S3 - manual deployment
-
-When you need to create an AWS S3 bucket and user, we strongly recommend to use our template approach. It is a fast method that results in a consistent deployment without errors.
-
-However, if you wish to perform the steps manually, you can follow the guide below.
-
-1. [Sign up](https://portal.aws.amazon.com/billing/signup#/start) for a free account
-2. Log in and go to ‘Services/S3/Buckets’
-3. Click ‘Create bucket’, add a name and select a nearby region
-4. In your bucket go to ‘Permissions/CORS’ and paste [this JSON](https://canlogger1000.csselectronics.com/files/cors-config.json)
-5. Go to ‘Services/IAM/Users’, click ‘Add users’, add a name and click ‘Next’
-6. Select ‘Attach policies directly’, choose ‘AdministratorAccess’, then ‘Next’ and ‘Create user’
-7. In the user, go to ‘Security credentials/Create access key’, select ‘Other’ then ‘Next’
-8. Save your AccessKey, SecretKey
-9. Also note your region (e.g. `us-east-1`) and endpoint (`http://s3.[region].amazonaws.com`)
-
-### Example: CANedge2 AWS S3 server configuration
-
-Below are example Configuration File details for an AWS S3 server ([editor view](https://canlogger.csselectronics.com/canedge-getting-started/ce2/configure-device/config-tools/) and JSON):
-
-![CANedge configuration details AWS S3](https://canlogger1000.csselectronics.com/img/AWS-S3-config-example.png)
-
----
-
 [Install self-signed certificates on PC]:
 Path: Transfer data > S3 server > Install self-signed certificates on PC
 URL: https://canlogger.csselectronics.com/canedge-getting-started/ce2/transfer-data/s3-server/https/self-signed-pc/
@@ -2496,7 +2499,7 @@ See the [CANedge2 Docs](https://www.csselectronics.com/pages/can-bus-hardware-so
 
 ## S3 vs web server and router setups
 
-![CANedge connectivity modes](https://canlogger1000.csselectronics.com/img/canedge2-wifi-modes-s3-web-server-interface-v3.svg)
+![In S3 mode the CANedge2 pushes log files to a server via WiFi. In web server mode a PC pulls them from the device, via a router or with the PC as the WiFi access point](https://canlogger1000.csselectronics.com/img/canedge2-wifi-modes-s3-web-server-interface-v3.svg)
 
 The CANedge2 can be configured to use *either* the web server or S3 interface. See our [web server article](https://www.csselectronics.com/pages/wifi-can-bus-data-logger-telematics-ap) for guidance on selecting the best connectivity mode for your use case.
 
@@ -2504,11 +2507,11 @@ The CANedge2 can be configured to use *either* the web server or S3 interface. S
 
 ## Example setups
 
-Below we provide guidance on some of common deployment setups
+Below we provide guidance on some common deployment setups
 
 ### Mode 1: Router WiFi AP (local)
 
-You can connect the CANedge2 to an existing WiFi network. With a PC to the same network you can access the device by entering the device IP in your browser as per the Docs[^2].
+You can connect the CANedge2 to an existing WiFi network. With a PC on the same network you can access the device by entering the device IP in your browser as per the Docs[^2].
 
 ### Mode 2: Router WiFi AP (remote + VPN)
 
@@ -2516,13 +2519,13 @@ You can port forward the device IP to make it accessible remotely via the intern
 
 ### Mode 3: PC WiFi AP (online)
 
-![CANedge PC WiFi AP (online)](https://canlogger1000.csselectronics.com/img/mobile-hotspot-windows-10.png)
+![Windows 'Mobile hotspot' settings: Set a network name and password (min. 8 characters) and select 2.4 GHz, as the CANedge2 WiFi module is single-band 2.4 GHz](https://canlogger1000.csselectronics.com/img/mobile-hotspot-windows-10.png)
 
 You can set up your laptop to act as a WiFi access point, thus avoiding the need for a separate WiFi router. On Windows 10, this can be done by opening the ‘Mobile Hotspot’ settings and enabling the sharing with your preferred WiFi name/password and using 2.4 GHz. When you have configured the CANedge2 accordingly, its IP will show up as a connected device.
 
 ### Mode 4: PC WiFi AP (offline)
 
-![CANedge PC WiFi AP (offline)](https://canlogger1000.csselectronics.com/img/hotspot-lite-offline-ap.png)
+![Hotspot Lite keeps the Windows hotspot running offline. Its free version adds a 'Hotspot-' prefix to the network name, so the CANedge2 config must use the full SSID](https://canlogger1000.csselectronics.com/img/hotspot-lite-offline-ap.png)
 
 By default, the ‘Mobile Hotspot’ functionality in Windows 10 does not work if your PC is offline. However, you can get around this by installing a free tool called ‘Hotspot Lite’ via the Microsoft Store. This tool lets you ‘force’ Windows to expose a WiFi AP while offline. Once you start the sharing via Hotspot Lite, you will need to go to the Windows 10 Mobile Hotspot overview and change the settings to use 2.4 GHz only. Note that the free version of Hotspot Lite adds a `Hotspot-` prefix to the WiFi name.
 
@@ -2563,7 +2566,7 @@ To start with the basics, ensure that you can connect in a ‘simple setup’:
 2. Test if your PC can connect and browser the internet via your smartphone WiFi
 3. Download our test Configuration File:
 
-[`FW 01.09`](https://canlogger.csselectronics.com/canedge-getting-started/ce2/_static/files/transfer/troubleshooting/ce2/config-01.09.json) | [`FW 01.09 (incl. GNSS/IMU)`](https://canlogger.csselectronics.com/canedge-getting-started/ce2/_static/files/transfer/troubleshooting/ce2-gnss/config-01.09.json)
+[`FW 01.09`](https://canlogger.csselectronics.com/canedge-getting-started/ce2/_static/files/transfer/troubleshooting/ce2/config-01.09.json) | [`FW 01.09 (incl. GNSS/IMU)`](https://canlogger.csselectronics.com/canedge-getting-started/ce2/_static/files/transfer/troubleshooting/ce2-gnss/config-01.09.json) | [`FW 01.10`](https://canlogger.csselectronics.com/canedge-getting-started/ce2/_static/files/transfer/troubleshooting/ce2/config-01.10.json) | [`FW 01.10 (incl. GNSS/IMU)`](https://canlogger.csselectronics.com/canedge-getting-started/ce2/_static/files/transfer/troubleshooting/ce2-gnss/config-01.10.json)
 
 1. Load the file in the [config editor](https://canlogger.csselectronics.com/canedge-getting-started/ce2/configure-device/) and add your smartphone WiFi details
 2. Create a backup of your original Configuration File on the device SD card
@@ -2663,14 +2666,15 @@ In this section we outline some useful tools for processing your raw data:
 4. [Python API](https://canlogger.csselectronics.com/canedge-getting-started/ce2/log-file-tools/api-tools/) - automate your data processing via Python
 5. [MATLAB](https://canlogger.csselectronics.com/canedge-getting-started/ce2/log-file-tools/matlab/) - automate your data processing via MATLAB
 6. [Dashboards](https://canlogger.csselectronics.com/canedge-getting-started/ce2/log-file-tools/browser-dashboards/) - visualize your data in customizable Grafana dashboards
+7. [AI agents](https://canlogger.csselectronics.com/canedge-getting-started/ce2/log-file-tools/ai-agents/) - analyze your data via AI agents (e.g. Claude Code)
 
 ### Sample MDF4 data & DBC files
 
 Download raw CANedge MDF log files and DBC files to test the tools:
 
 [`MF4 samples`](https://canlogger.csselectronics.com/files/canedge-intro/mf4-sample-data/mf4-sample-data-v2.1.zip) |
-[`CANedge GPS/IMU DBC`](https://canlogger.csselectronics.com/canedge-getting-started/ce2/_static/files/dbc-files/can9-database-01.09.dbc) |
-[`OBD2 DBC`](https://canlogger.csselectronics.com/files/dbc-files/obd-dbc-files-v4.3.zip) |
+[`CANedge GPS/IMU DBC`](https://canlogger.csselectronics.com/canedge-getting-started/ce2/_static/files/dbc-files/can9-database-01.10.dbc) |
+[`OBD2 DBC`](https://canlogger.csselectronics.com/files/dbc-files/obd-dbc-files-v4.5.zip) |
 [`J1939 DBC (demo)`](https://canlogger.csselectronics.com/canedge-getting-started/ce2/_static/files/dbc-files/j1939-dbc-demo-v2.1.zip)
 
 See below links for more DBC files:
@@ -2700,6 +2704,8 @@ The converters also enable you to decrypt/decompress/demux[^1] log files.
 
 [docs & download](https://canlogger.csselectronics.com/tools-docs/converters_mf4/converters/)
 
+**Note:** AI agents can help use the MF4 converters - see [AI agents](https://canlogger.csselectronics.com/canedge-getting-started/ce2/log-file-tools/ai-agents/) and this [example](https://www.csselectronics.com/pages/can-bus-data-analysis-ai-llm-claude#showcase-1)
+
 ---
 [^1]: Demuxing is relevant if you have recorded data through a [CANmod.router](https://www.csselectronics.com/products/4x-can-bus-router-fd-converter-gateway-usb)
 
@@ -2724,6 +2730,8 @@ This is useful in performing quick analyses or e.g. creating powerful [Parquet d
 [Parquet in Python](https://canlogger.csselectronics.com/tools-docs/decoders_mf4/decoders/parquet/python/index.html)
 
 [Parquet in MATLAB](https://canlogger.csselectronics.com/tools-docs/decoders_mf4/decoders/parquet/matlab/index.html)
+
+**Note:** AI agents can help DBC decode + analyze your data - see [AI agents](https://canlogger.csselectronics.com/canedge-getting-started/ce2/log-file-tools/ai-agents/) and this [example](https://www.csselectronics.com/pages/can-bus-data-analysis-ai-llm-claude#showcase-4)
 
 ---
 [^1]: The MF4 decoders also support decompression/decryption/demuxing of data (with demuxing being relevant if you use the [CANmod.router](https://www.csselectronics.com/products/4x-can-bus-router-fd-converter-gateway-usb)). In addition, the MF4 decoders support multi-frame data (ISO TP, J1939 TP, NMEA 2000 Fast Packets)
@@ -2802,7 +2810,7 @@ URL: https://canlogger.csselectronics.com/canedge-getting-started/ce2/log-file-t
 
 # Amazon Parquet data lake
 
-![AWS S3 Lambda Parquet Data Lake](https://canlogger1000.csselectronics.com/img/parquet-data-lake-athena.svg)
+![Each MF4 file uploaded to the S3 input bucket triggers Lambda, which DBC decodes it to Parquet in the output bucket for SQL queries via Athena](https://canlogger1000.csselectronics.com/img/parquet-data-lake-athena.svg)
 
 Here we explain how to deploy an Amazon Parquet data lake with automation and an interface.
 
@@ -2830,7 +2838,7 @@ This guide lets you set up an automated data pre-processing workflow, including:
 1. Upload your [prefixed DBC files](https://canlogger.csselectronics.com/canedge-getting-started/ce2/log-file-tools/mdf4-decoders/parquet-data-lake/) (e.g. `can1-xyz.dbc`) to your bucket root via the [S3 console](https://s3.console.aws.amazon.com/s3/buckets)[^3]
 2. Upload below 4 files[^4] (zip file and Python scripts) to your bucket root
 
-[`Lambda zip`](https://canlogger.csselectronics.com/files/canedge-intro/log-file-tools/mdf4-decoders/parquet-data-lake/mdf-to-parquet-amazon-function-v4.5.0.zip) | [`Mapping script`](https://canlogger.csselectronics.com/canedge-getting-started/ce2/_static/files/log-file-tools/mdf4-decoders/parquet-data-lake-interfaces/athena/create_glue_database_from_s3-vG.6.0.py) | [`Backlog script`](https://canlogger.csselectronics.com/canedge-getting-started/ce2/_static/files/log-file-tools/mdf4-decoders/parquet-data-lake/process_backlog_amazon_entry-v4.5.0.py) | [`Aggregation script`](https://canlogger.csselectronics.com/canedge-getting-started/ce2/_static/files/log-file-tools/mdf4-decoders/parquet-data-lake/process_aggregation_amazon_entry-v4.5.0.py)
+[`Lambda zip`](https://canlogger.csselectronics.com/files/canedge-intro/log-file-tools/mdf4-decoders/parquet-data-lake/mdf-to-parquet-amazon-function-v4.5.0.zip) | [`Mapping script`](https://canlogger.csselectronics.com/canedge-getting-started/ce2/_static/files/log-file-tools/mdf4-decoders/parquet-data-lake-interfaces/athena/create_glue_database_from_s3-vG.7.0.py) | [`Backlog script`](https://canlogger.csselectronics.com/canedge-getting-started/ce2/_static/files/log-file-tools/mdf4-decoders/parquet-data-lake/process_backlog_amazon_entry-v4.5.0.py) | [`Aggregation script`](https://canlogger.csselectronics.com/canedge-getting-started/ce2/_static/files/log-file-tools/mdf4-decoders/parquet-data-lake/process_aggregation_amazon_entry-v4.5.0.py)
 
 ---
 
@@ -2841,7 +2849,7 @@ This guide lets you set up an automated data pre-processing workflow, including:
 3. Click ‘Stack actions/Create change set for current stack’
 4. Click ‘Replace current template’ and enter below:
    ```text
-   https://css-electronics-resources.s3.eu-central-1.amazonaws.com/stacks/data-lake-v4.5.0-vG.6.0.json
+   https://css-electronics-resources.s3.eu-central-1.amazonaws.com/stacks/data-lake-v4.5.0-vG.7.0.json
    ```
 5. Enter a ‘UniqueID’ (e.g. `datalake05`)[^7]
 6. Enter a valid email for notifications on Lambda errors/events[^8]
@@ -2874,6 +2882,20 @@ Your data lake will now get auto-filled when new MDF files are uploaded to the i
 
 **Note:** Glue adds ‘meta data’ about your S3 output bucket. If new devices/messages are added to your Parquet data lake, the Glue job should be triggered again (manually or by schedule)[^10]
 
+**Map only some devices**
+
+By default, the mapping re-creates all tables. To only add new devices (or update the tables of a few devices), run
+it for these devices only. Their tables and the device dropdown table are updated, all other tables stay unchanged:
+
+```bash
+aws glue start-job-run --job-name <uniqueid>-map-tables --arguments '{"--devices":"2F6913DB,3B912722"}'
+```
+
+Run it in the AWS CloudShell (requires the mapping script `vG.7.0` or later).
+
+The device list applies to this one run only, later runs map all devices. Run a full mapping if many devices get
+new messages (e.g. after a DBC update).
+
 You can now use Athena as a data source in e.g. [Grafana-Athena dashboards](https://canlogger.csselectronics.com/canedge-getting-started/ce2/log-file-tools/browser-dashboard/grafana-athena/). See also the [advanced topics](https://canlogger.csselectronics.com/canedge-getting-started/ce2/log-file-tools/mdf4-decoders/parquet-data-lake-advanced/) to learn about backlog processing, event detection, trip summaries and more.
 
 ---
@@ -2884,7 +2906,7 @@ Advanced: The AWS resources created by the stack.
 
 ### Deployed resources
 
-Template `data-lake-v4.5.0-vG.6.0.json` (`<...>` are stack parameters).
+Template `data-lake-v4.5.0-vG.7.0.json` (`<...>` are stack parameters).
 
 **Parameters**
 
@@ -2957,7 +2979,7 @@ Template `data-lake-v4.5.0-vG.6.0.json` (`<...>` are stack parameters).
 [^3]: If your MDF files are encrypted (`MFE`, `MFM`), also upload your `passwords.json` file
 [^4]: Changelogs: [`automation scripts`](https://canlogger.csselectronics.com/canedge-getting-started/ce2/_static/files/log-file-tools/mdf4-decoders/parquet-data-lake/changelogs/mdf-to-parquet-amazon-function-changelog.txt) | [`mapping script`](https://canlogger.csselectronics.com/canedge-getting-started/ce2/_static/files/log-file-tools/mdf4-decoders/parquet-data-lake-interfaces/athena/changelogs/create-glue-database-from-s3-changelog.txt)
 [^5]: If you deleted your S3 input bucket stack (or manually deployed it), you need to import your S3 bucket as per [this guide](https://canlogger.csselectronics.com/canedge-getting-started/ce2/log-file-tools/mdf4-decoders/parquet-data-lake/amazon-import/)
-[^6]: The stack ‘Outputs’ now start with the ‘Athena:’ values (`A01`-`A06`) used e.g. in Grafana-Athena, followed by the programmatic access keys (`A07`/`A08`) and your existing ‘Device S3 config’ values (`C01`-`C08`). See also the deployed resources section below. The `A07`/`A08` keys are a single key set for programmatic management of your data lake, e.g. by AI agents. They cover the input/output buckets, Athena queries, the Glue jobs and the Lambda/Glue logs
+[^6]: The stack ‘Outputs’ now start with the ‘Athena:’ values (`A01`-`A06`) used e.g. in Grafana-Athena, followed by the programmatic access keys (`A07`/`A08`) and your existing ‘Device S3 config’ values (`C01`-`C08`). See also the deployed resources section below. The `A07`/`A08` keys are a single key set for programmatic management of your data lake, e.g. by [AI agents](https://canlogger.csselectronics.com/canedge-getting-started/ce2/log-file-tools/ai-agents/). They cover the input/output buckets, Athena queries, the Glue jobs and the Lambda/Glue logs
 [^7]: The unique ID can be useful if you e.g. need to deploy multiple separate Parquet data lakes
 [^8]: We recommend to confirm the subscription to error/event emails as it helps you monitor your workflow, but you can of course disable these emails if preferred. You can edit your SNS subscriptions within AWS
 [^9]: The output bucket will be named as `<input-bucket-name>-parquet` - you can find it via the AWS S3 console
@@ -2996,7 +3018,7 @@ URL: https://canlogger.csselectronics.com/canedge-getting-started/ce2/log-file-t
 
 # Google Parquet data lake
 
-![Google BigQuery interface](https://canlogger1000.csselectronics.com/img/parquet-data-lake-google-bigquery.svg)
+![MF4 files in the input bucket trigger a Cloud Function that DBC decodes them to Parquet in the output bucket, queried via SQL in BigQuery](https://canlogger1000.csselectronics.com/img/parquet-data-lake-google-bigquery.svg)
 
 Here we explain how to deploy a Google Parquet data lake with automation and an interface.
 
@@ -3024,7 +3046,7 @@ This guide lets you set up an automated data pre-processing workflow, including:
 1. Upload your [prefixed DBC files](https://canlogger.csselectronics.com/canedge-getting-started/ce2/log-file-tools/mdf4-decoders/parquet-data-lake/) (e.g. `can1-xyz.dbc`) to your bucket root via the [console](https://console.cloud.google.com/)[^1]
 2. Upload below 4 files[^2] to your bucket root
 
-[`Cloud function zip`](https://canlogger.csselectronics.com/files/canedge-intro/log-file-tools/mdf4-decoders/parquet-data-lake/mdf-to-parquet-google-function-v4.5.0.zip) | [`Mapping function zip`](https://canlogger.csselectronics.com/canedge-getting-started/ce2/_static/files/log-file-tools/mdf4-decoders/parquet-data-lake-interfaces/bigquery/bigquery-map-tables-vT.5.0.zip) | [`Backlog zip`](https://canlogger.csselectronics.com/files/canedge-intro/log-file-tools/mdf4-decoders/parquet-data-lake/backlog-processor-google-v4.5.0.zip)  | [`Aggregation zip`](https://canlogger.csselectronics.com/canedge-getting-started/ce2/_static/files/log-file-tools/mdf4-decoders/parquet-data-lake/aggregation-processor-google-v4.5.0.zip)
+[`Cloud function zip`](https://canlogger.csselectronics.com/files/canedge-intro/log-file-tools/mdf4-decoders/parquet-data-lake/mdf-to-parquet-google-function-v4.5.0.zip) | [`Mapping function zip`](https://canlogger.csselectronics.com/canedge-getting-started/ce2/_static/files/log-file-tools/mdf4-decoders/parquet-data-lake-interfaces/bigquery/bigquery-map-tables-vT.6.0.zip) | [`Backlog zip`](https://canlogger.csselectronics.com/files/canedge-intro/log-file-tools/mdf4-decoders/parquet-data-lake/backlog-processor-google-v4.5.0.zip)  | [`Aggregation zip`](https://canlogger.csselectronics.com/canedge-getting-started/ce2/_static/files/log-file-tools/mdf4-decoders/parquet-data-lake/aggregation-processor-google-v4.5.0.zip)
 
 **Note:** If you later need to update the integration, upload the new files and repeat the steps below
 
@@ -3059,12 +3081,27 @@ Optionally review your `<id>-bq-map-tables` function Logs/ tab via the [console 
 
 **Note:** The mapping script adds ‘meta data’ about your output bucket. If new devices/messages are added to your Parquet data lake, the script should be run again (manually or by schedule)[^6]
 
+**Map only some devices**
+
+By default, the mapping re-creates all tables. To only add new devices (or update the tables of a few devices), run
+it for these devices only. Their tables and the device dropdown table are updated, all other tables stay unchanged:
+
+```bash
+curl -X POST "<function-url>" -H "Authorization: Bearer $(gcloud auth print-identity-token)" \
+  -H "Content-Type: application/json" -d '{"devices": ["2F6913DB", "3B912722"]}'
+```
+
+Run it in the Cloud Shell, with the URL of your `<id>-bq-map-tables` function (`vT.6.0` or later).
+
+The device list applies to this one run only, later runs map all devices. Run a full mapping if many devices get
+new messages (e.g. after a DBC update).
+
 Next, set up [Grafana-BigQuery dashboards](https://canlogger.csselectronics.com/canedge-getting-started/ce2/log-file-tools/browser-dashboard/grafana-bigquery/initial-setup/) - or check the [advanced topics](https://canlogger.csselectronics.com/canedge-getting-started/ce2/log-file-tools/mdf4-decoders/parquet-data-lake-advanced/) to process your historical backlog of MDF files, add custom event triggers and more.
 
 ---
 [^1]: If your MDF files are encrypted (`MFE`, `MFM`), also upload your `passwords.json` file
 [^2]: Changelogs: [`changelog`](https://canlogger.csselectronics.com/canedge-getting-started/ce2/_static/files/log-file-tools/mdf4-decoders/parquet-data-lake/changelogs/mdf-to-parquet-google-function-changelog.txt) | [`changelog`](https://canlogger.csselectronics.com/canedge-getting-started/ce2/_static/files/log-file-tools/mdf4-decoders/parquet-data-lake-interfaces/bigquery/changelogs/bigquery-map-tables-changelog.txt)
-[^3]: Step 3 saves 2 key files in your input bucket root. `<id>-bigquery-user-account.json` is for e.g. Grafana-BigQuery. `<id>-programmatic-access-account.json` is for programmatic access, e.g. by AI agents (buckets, BigQuery, function logs). You can delete them from the bucket after downloading them
+[^3]: Step 3 saves 2 key files in your input bucket root. `<id>-bigquery-user-account.json` is for e.g. Grafana-BigQuery. `<id>-programmatic-access-account.json` is for programmatic access, e.g. by [AI agents](https://canlogger.csselectronics.com/canedge-getting-started/ce2/log-file-tools/ai-agents/) (buckets, BigQuery, function logs). You can delete them from the bucket after downloading them
 [^4]: The output bucket will be named as `<input-bucket-name>-parquet` in the same storage account as your input bucket
 [^5]: If your output bucket is empty, you can upload a test MDF file to your input bucket to create some Parquet data
 [^6]: You only need to re-run the script if new tables are to be created, not if you simply add more data to an existing table
@@ -3077,7 +3114,7 @@ URL: https://canlogger.csselectronics.com/canedge-getting-started/ce2/log-file-t
 
 # Azure Parquet data lake
 
-![Azure Synapse interface](https://canlogger1000.csselectronics.com/img/parquet-data-lake-azure-synapse.svg)
+![MF4 files in Blob Storage trigger an Azure Function that writes DBC decoded Parquet files to Data Lake Gen2, queried via serverless Synapse SQL](https://canlogger1000.csselectronics.com/img/parquet-data-lake-azure-synapse.svg)
 
 Here we explain how to deploy an Azure Parquet data lake with automation and an interface.
 
@@ -3158,7 +3195,7 @@ URL: https://canlogger.csselectronics.com/canedge-getting-started/ce2/log-file-t
 
 # Local Parquet data lake
 
-![Local Parquet data lake interface](https://canlogger1000.csselectronics.com/img/parquet-data-lake-local-duckdb.svg)
+![Locally, the MF4 decoder turns your MDF files into a Parquet data lake on your PC, which DuckDB or ClickHouse can then query via SQL](https://canlogger1000.csselectronics.com/img/parquet-data-lake-local-duckdb.svg)
 
 The simplest way to set up a Parquet data lake is to manually create and store it locally:
 
@@ -3168,9 +3205,9 @@ The simplest way to set up a Parquet data lake is to manually create and store i
 
 If you want to use the more advanced cloud automation functionality locally, clone the [canedge-mdftoparquet-automation](https://github.com/CSS-Electronics/canedge-mdftoparquet-automation) repo and follow the README to process your local input folder.
 
-Open source interfaces like [DuckDB](https://duckdb.org/) and [ClickHouse](https://clickhouse.com/) let query data from your local Parquet data lake via SQL. They can be used in e.g. Grafana dashboards, Excel or Python.
+Open source interfaces like [DuckDB](https://duckdb.org/) and [ClickHouse](https://clickhouse.com/) let you query data from your local Parquet data lake via SQL. They can be used in e.g. Grafana dashboards, Excel or Python.
 
-Local interface are beyond the scope of this intro, but we recommend below resources:
+Local interfaces are beyond the scope of this intro, but we recommend below resources:
 
 1. [MF4 decoder Docs](https://canlogger.csselectronics.com/canedge-getting-started/ce2/log-file-tools/mdf4-decoders/) - learn how to set up Grafana-ClickHouse or use DuckDB in Python
 
@@ -3220,7 +3257,7 @@ URL: https://canlogger.csselectronics.com/canedge-getting-started/ce2/log-file-t
 
 # Process backlog of MDF files
 
-![Parquet Data Lake Backlog Processing](https://canlogger1000.csselectronics.com/img/parquet-data-lake-backlog-json.svg)
+![A backlog.json in the input bucket lists existing MF4 files, which the backlog job decodes in batches into the Parquet output bucket](https://canlogger1000.csselectronics.com/img/parquet-data-lake-backlog-json.svg)
 
 Below we describe how you can add historical MDF log files to your Parquet data lake.
 
@@ -3318,7 +3355,7 @@ URL: https://canlogger.csselectronics.com/canedge-getting-started/ce2/log-file-t
 
 # Use device specific DBC files
 
-![Device specific DBC files in Lambda function](https://canlogger1000.csselectronics.com/img/dashboard-athena-ce2-ce3-multiple-device-groups.svg)
+![Two device groups in one bucket: Via 'dbc-groups.json', Lambda decodes the car's CANedge with DBC 1 and the excavator's with DBC 2 + DBC 3](https://canlogger1000.csselectronics.com/img/dashboard-athena-ce2-ce3-multiple-device-groups.svg)
 
 You may have an Amazon/Google/Azure bucket/container that contains multiple device groups, each of which requires separate DBC files. Here you can use the below method[^1]:
 
@@ -3331,7 +3368,7 @@ You may have an Amazon/Google/Azure bucket/container that contains multiple devi
 
 ```json
 {
-  "common_dbc_files": ["can9-database-01.09.dbc"],
+  "common_dbc_files": ["can9-database-01.10.dbc"],
   "dbc_groups": [
     {
       "devices": ["2A896980", "2F6913DB", "18D508A1"],
@@ -3345,7 +3382,7 @@ You may have an Amazon/Google/Azure bucket/container that contains multiple devi
 }
 ```
 
-Each device uses the `dbc_files` of the first group that contains it, plus the optional `common_dbc_files` used by all your groups (e.g. the [CAN9 GNSS/IMU DBC](https://canlogger.csselectronics.com/canedge-getting-started/ce2/record-data/internal-gnss-imu/)).Devices that are not in any group use all DBC files in the input bucket/container root.
+Each device uses the `dbc_files` of the first group that contains it, plus the optional `common_dbc_files` used by all your groups (e.g. the [CAN9 GNSS/IMU DBC](https://canlogger.csselectronics.com/canedge-getting-started/ce2/record-data/internal-gnss-imu/)). Devices that are not in any group use all DBC files in the input bucket/container root.
 
 From v4.5.0 you can also keep the DBC files in one folder of the input bucket/container, e.g. `"dbc/can1-typeA.dbc"`. The file name still starts with the channel prefix (`can1-`, `lin1-` etc.), and file names must be unique per device.
 
@@ -3386,7 +3423,7 @@ Adding the `events.json` to your input bucket will add the following cloud funct
 
 *Below is an illustration of the function for identifying high speed events:*
 
-![custom-lambda-event-trigger-example-speed](https://canlogger1000.csselectronics.com/img/custom-lambda-event-trigger-example-speed.png)
+![Speed event example with hysteresis (lower 20, upper 22 m/s): 4 start and 4 stop events are detected, but only one email is sent via SNS for the file](https://canlogger1000.csselectronics.com/img/custom-lambda-event-trigger-example-speed.png)
 
 ### JSON syntax
 
@@ -3482,7 +3519,7 @@ URL: https://canlogger.csselectronics.com/canedge-getting-started/ce2/log-file-t
 
 # Add calculated signals to your data lake
 
-![Parquet Data Lake Custom Messages](https://canlogger1000.csselectronics.com/img/custom-messages-automation.svg)
+![Example on Amazon: Calculated tables, e.g. combined J1939 DM1 DTCs or geofence status, are added to the data lake and shown in Grafana next to the decoded data](https://canlogger1000.csselectronics.com/img/custom-messages-automation.svg)
 
 In this section we explain how you can customize your Amazon/Google/Azure cloud function to create custom messages - and output the results as Parquet files in your data lake.
 
@@ -3516,11 +3553,10 @@ Adding the `custom-messages.json` to your input bucket will add the following cl
 
 1. The function will download and validate your `custom-messages.json` file
 2. For each entry, it loads the message(s) in `messages_filtered_list` into a data frame
-3. It determines if/when the event occurs in the file based on specified signal thresholds
-4. It optionally resamples the data frame (required for cross-message calculations)
-5. The data frame is parsed to the `custom_message_functions.py` in the cloud function
-6. The matching ‘function’ code is applied to create the custom message
-7. The new custom Parquet file is uploaded to the output bucket
+3. It optionally resamples the data frame (required for cross-message calculations)
+4. The data frame is parsed to the `custom_message_functions.py` in the cloud function
+5. The matching ‘function’ code is applied to create the custom message
+6. The new custom Parquet file is uploaded to the output bucket
 
 **Note:** Make sure to use valid custom message/signal names[^1]
 
@@ -3817,7 +3853,7 @@ URL: https://canlogger.csselectronics.com/canedge-getting-started/ce2/log-file-t
 
 # Write data to external database
 
-![write-data-to-external-database-lambda](https://canlogger1000.csselectronics.com/img/write-data-to-external-database-lambda.PNG)
+![Example of decoded CAN9 GNSS/IMU signals written via REST to InfluxDB Cloud, with the device ID as measurement and message_signal names as fields](https://canlogger1000.csselectronics.com/img/write-data-to-external-database-lambda.PNG)
 
 In this section we explain how you can customize your cloud function to write data to an external database via REST, enabling you to integrate your data with practically anything.
 
@@ -3837,9 +3873,9 @@ To write data to an external database, follow below steps:
 
 ## REST vs. Python clients
 
-The example takes outset in the REST API for writing data, which is supported by most databases for data ingestion. Many databases also offer a ‘Python client’ which you can alternatively use - but in this case notice that you will need to create an ARN layer to enable support for the library.
+The example takes outset in the REST API for writing data, which is supported by most databases for data ingestion. Many databases also offer a ‘Python client’ which you can alternatively use - but in this case notice that you will need to create a Lambda layer to enable support for the library.
 
-Alternatively, you may be able to leverage the existing functionality within the AWS SDK ARN layer as per their [API documentation](https://aws-sdk-pandas.readthedocs.io/en/2.16.1/api.html). Examples of supported databases are below:
+Alternatively, you may be able to leverage the existing functionality within the AWS SDK for pandas Lambda layer as per their [API documentation](https://aws-sdk-pandas.readthedocs.io/en/stable/api.html). Examples of supported databases are below:
 
 * Amazon Redshift
 * PostgreSQL
@@ -3906,7 +3942,7 @@ URL: https://canlogger.csselectronics.com/canedge-getting-started/ce2/log-file-t
 
 # Route data to client-specific output buckets
 
-![routing-json-client-specific-output-buckets](https://canlogger1000.csselectronics.com/img/grafana-athena-routing-json-customer-specific-v2.svg)
+![A routing JSON lets Lambda write each client's decoded data to a separate S3 output bucket, queried via its own Athena workgroup and Grafana](https://canlogger1000.csselectronics.com/img/grafana-athena-routing-json-customer-specific-v2.svg)
 
 An OEM/integrator serving multiple end clients can route each device’s decoded data into a client-specific output bucket, so each client only sees their own decoded data. It is a layer on top of the standard [Amazon Parquet data lake](https://canlogger.csselectronics.com/canedge-getting-started/ce2/log-file-tools/mdf4-decoders/parquet-data-lake/amazon/) deployment.
 
@@ -4170,7 +4206,7 @@ You can review the loaded MF4 data in the **Channels** tab. Click the ‘Create 
 
 When analyzing your raw CAN/LIN data, it can be useful to apply filters. As an example, below filters will ensure we only see CAN IDs `7E8-7EF` and `18DAF100-18DAF1FF`. Note that ID filters should match whether you are using the ‘hex’ or ‘phys’ representation of IDs (see the dropdown).
 
-![asammdf filtering](https://canlogger1000.csselectronics.com/img/asammdf-filter-queries-example.png)
+![Filters for the OBD2/UDS response IDs 7E8-7EF OR 18DAF100-18DAF1FF. The pandas query below shows the same IDs in decimal, e.g. 0x7E8 = 2024](https://canlogger1000.csselectronics.com/img/asammdf-filter-queries-example.png)
 
 ---
 
@@ -4348,7 +4384,7 @@ For physical values, you may want to use **‘Single time base’**, which combi
 
 Below is an example of a CSV from a DBC converted J1939 file using “Single time base”:
 
-![asammdf tabular display raw CAN bus data](https://canlogger1000.csselectronics.com/img/asammdf-docs/csv-export-single-time-base-j1939.png)
+![J1939 TSC1 signals exported with 'Single time base' to one CSV. Values like 8191.875 and 130 are 'not available' raw values (all bits set)](https://canlogger1000.csselectronics.com/img/asammdf-docs/csv-export-single-time-base-j1939.png)
 
 ---
 
@@ -4402,7 +4438,7 @@ URL: https://canlogger.csselectronics.com/canedge-getting-started/ce2/log-file-t
 
 # Python
 
-![Python CAN bus API](https://www.csselectronics.com/cdn/shop/files/python-parquet-data-lake-script-can-bus.svg)
+![Python example: pyarrow loads all Parquet files of one message (CAN2_GnssSpeed) from an S3 data lake as a single dataset, ready for analysis](https://www.csselectronics.com/cdn/shop/files/python-parquet-data-lake-script-can-bus.svg)
 
 [About](https://www.csselectronics.com/pages/python-can-bus-api)
 
@@ -4410,10 +4446,12 @@ URL: https://canlogger.csselectronics.com/canedge-getting-started/ce2/log-file-t
 
 Python is a popular programming language for working with CAN/LIN data from the CANedge.
 
+**Note:** **We strongly recommend** using [AI agents](https://canlogger.csselectronics.com/canedge-getting-started/ce2/log-file-tools/ai-agents/) for Python based work with your data
+
 You can work with the CANedge data in Python in multiple ways:
 
 1. [MF4 decoders](https://canlogger.csselectronics.com/canedge-getting-started/ce2/log-file-tools/mdf4-decoders/): DBC decode your data to **Parquet data lakes** for large scale analysis
-2. [python-can](https://canlogger.csselectronics.com/tools-docs/csscan_mf4/python_csscan/index.html): Directly load MF4 log files in **python-can** for specialized use cases
+2. [python-can](https://github.com/hardbyte/python-can): Directly load MF4 log files in **python-can** for specialized use cases[^1]
 
 ---
 
@@ -4421,10 +4459,11 @@ You can work with the CANedge data in Python in multiple ways:
 
 If your goal is to analyse large amounts of DBC decoded CAN/LIN data (across many log files), we recommend using the MF4 decoders to create a Parquet data lake. This will make it easier to ‘abstract away’ the log file aspect of your data and enables ‘beyond-memory’ analyses. The Parquet data lake can also serve other purposes, such as [dashboard visualization](https://canlogger.csselectronics.com/canedge-getting-started/ce2/log-file-tools/browser-dashboards/). See also our [Parquet data lake section](https://canlogger.csselectronics.com/canedge-getting-started/ce2/log-file-tools/mdf4-decoders/parquet-data-lake/) for plug & play automation work flows using the MF4 decoders.
 
-For specialized use cases, python-can enables direct loading of CANedge MF4 files. This is useful if you wish to analyse the raw CAN/LIN frames, replay the data via a USB-to-CAN interface, selectively DBC decode messages/signals, inject conditional logic etc. The integration also offers extensions related to e.g. J1939, CANopen, ISO-TP, UDS, XCP and more[^1].
+For specialized use cases, python-can enables direct loading of CANedge MF4 files. This is useful if you wish to analyse the raw CAN/LIN frames, replay the data via a USB-to-CAN interface, selectively DBC decode messages/signals, inject conditional logic etc. The integration also offers extensions related to e.g. J1939, CANopen, ISO-TP, UDS, XCP and more[^2].
 
 ---
-[^1]: If your data is compressed/encrypted/muxed, you can incorporate the [MF4 to MF4 converter](https://canlogger.csselectronics.com/canedge-getting-started/ce2/log-file-tools/mdf4-converters/) into your work flow using e.g. a Python `subprocess` step to create a decrypted/decompressed/demuxed MF4 file
+[^1]: To load MF4 files in python-can, install it via `pip install python-can[mf4]`
+[^2]: For compressed/encrypted/muxed files, first run the [MF4 converter](https://canlogger.csselectronics.com/canedge-getting-started/ce2/log-file-tools/mdf4-converters/) `mdf2mdf` (e.g. via `subprocess`)
 
 ---
 
@@ -4434,7 +4473,7 @@ URL: https://canlogger.csselectronics.com/canedge-getting-started/ce2/log-file-t
 
 # MATLAB
 
-![MATLAB](https://www.csselectronics.com/cdn/shop/files/matlab-parquet-data-lake-script-can-bus.svg)
+![MATLAB example: parquetDatastore + a tall array plot a signal across many Parquet files on S3, without loading them all into memory](https://www.csselectronics.com/cdn/shop/files/matlab-parquet-data-lake-script-can-bus.svg)
 
 [About](https://www.csselectronics.com/pages/matlab-mdf-mf4-can-bus)
 
@@ -4470,6 +4509,8 @@ Dashboards let you create custom and powerful visualizations of your CANedge dat
 
 **Note:** Want to test the setup with sample data? Download this [`MF4/DBC pack`](https://canlogger.csselectronics.com/files/canedge-intro/log-file-tools/grafana-athena/grafana-athena-sample-data.zip)
 
+**Note:** AI agents can help build/deploy your dashboards - see [AI agents](https://canlogger.csselectronics.com/canedge-getting-started/ce2/log-file-tools/ai-agents/) and this [example](https://www.csselectronics.com/pages/can-bus-data-analysis-ai-llm-claude#showcase-7)
+
 ---
 
 [Grafana-Athena dashboards]:
@@ -4478,7 +4519,7 @@ URL: https://canlogger.csselectronics.com/canedge-getting-started/ce2/log-file-t
 
 # Grafana-Athena dashboards
 
-![Grafana Athena Dashboard CANedge Get Started](https://canlogger1000.csselectronics.com/img/canedge-athena-grafana-integration-ce2-ce3-v4.svg)
+![The CANedge uploads MF4 files to an S3 input bucket, Lambda DBC decodes each new file to Parquet and Grafana queries the output via Athena](https://canlogger1000.csselectronics.com/img/canedge-athena-grafana-integration-ce2-ce3-v4.svg)
 
 This integration lets you visualize your CANedge CAN/LIN data in Grafana dashboards by combining an Amazon Parquet data lake with Amazon Athena.
 
@@ -4548,7 +4589,7 @@ We recommend that you load one of the below templates to get started:
 
 ### Simple dynamic dashboard
 
-![CANedge incl. GPS/IMU or CANmod.gps Grafana dashboard template](https://canlogger1000.csselectronics.com/img/athena-dynamic-dashboard-template.png)
+![Simple dynamic template showing the average CAN2_GnssSpeed speed of one device. Its device, message, signal and aggregation dropdowns work for any DBC decoded data](https://canlogger1000.csselectronics.com/img/athena-dynamic-dashboard-template.png)
 
 This template works for any CAN/LIN dataset and serves as a good starting point.
 
@@ -4556,7 +4597,7 @@ This template works for any CAN/LIN dataset and serves as a good starting point.
 
 ### GPS/IMU dashboard
 
-![CANedge incl. GPS/IMU or CANmod.gps Grafana dashboard template](https://canlogger1000.csselectronics.com/img/athena-canmod-gps-dashboard.png)
+![GPS/IMU template here with CANmod.gps data on CAN2, showing stat panels, speed, attitude and IMU plots plus the GPS route on a Geomap panel](https://canlogger1000.csselectronics.com/img/athena-canmod-gps-dashboard.png)
 
 Ideal if you have a CANedge incl. GPS/IMU or CANmod.gps[^1].
 
@@ -4569,7 +4610,7 @@ Ideal if you have a CANedge incl. GPS/IMU or CANmod.gps[^1].
 
 ### Trip summary dashboard
 
-![Trip summary dashboard](https://canlogger1000.csselectronics.com/img/trip-summary-dashboard-template.png)
+![Trip summary across a fleet of 3 devices: 1149 trips with duration stats, start positions on a map and links that open each trip in a detailed dashboard](https://canlogger1000.csselectronics.com/img/trip-summary-dashboard-template.png)
 
 This template lets you visualize [aggregated trip summary tables](https://canlogger.csselectronics.com/canedge-getting-started/ce2/log-file-tools/mdf4-decoders/parquet-data-lake-advanced/aggregation/)[^7] - ideal for fleets.
 
@@ -4577,7 +4618,7 @@ This template lets you visualize [aggregated trip summary tables](https://canlog
 
 ### Event summary dashboard
 
-![Event summary dashboard](https://canlogger1000.csselectronics.com/img/event-summary-dashboard-grafana-can-bus-signal-alerts.png)
+![Event summary of 15 events (e.g. harsh braking, low SoC, geofence exits) from 3 devices, with start times, positions and links to the detailed dashboard](https://canlogger1000.csselectronics.com/img/event-summary-dashboard-grafana-can-bus-signal-alerts.png)
 
 This template lets you visualize [event summary tables](https://canlogger.csselectronics.com/canedge-getting-started/ce2/log-file-tools/mdf4-decoders/parquet-data-lake-advanced/alerts/)[^7] - ideal for fleets.
 
@@ -4707,6 +4748,8 @@ When exploring data and building dashboards, it can be useful to leverage Grafan
 
 [`Grafana Assistant + Athena system prompt`](https://canlogger1000.csselectronics.com/files/guides/grafana-assistant-intro/startup-prompt-athena.md)
 
+Alternatively, AI agents like Claude Code can build, check and import Grafana dashboards (and alerts) for you via our open source CANedge AI skills - see the [AI agents](https://canlogger.csselectronics.com/canedge-getting-started/ce2/log-file-tools/ai-agents/) section and this [example](https://www.csselectronics.com/pages/can-bus-data-analysis-ai-llm-claude#showcase-7).
+
 ---
 [^1]: These templates use Grafana’s powerful Geomap panel (specifically the ‘Route’ layer). You can add multiple layers, incl. markers, heatmaps etc. as described in the [Geomap docs](https://grafana.com/docs/grafana/latest/panels-visualizations/visualizations/geomap/). The template panel executes two queries (position, speed) from separate tables, then merges the results to allow using the speed result as color coding for the route
 [^2]: If in doubt on message/signal names, you can browse them via the variable dropdowns
@@ -4724,7 +4767,7 @@ URL: https://canlogger.csselectronics.com/canedge-getting-started/ce2/log-file-t
 
 # Grafana-BigQuery dashboards
 
-![Grafana BigQuery Dashboard CANedge Get Started](https://canlogger1000.csselectronics.com/img/dashboard-bigquery-ce2-ce3.svg)
+![The CANedge uploads MF4 files to a Google input bucket, a Cloud Function DBC decodes each new file to Parquet and Grafana queries it via BigQuery](https://canlogger1000.csselectronics.com/img/dashboard-bigquery-ce2-ce3.svg)
 
 This integration lets you visualize your CANedge CAN/LIN data in Grafana dashboards by combining a Google Parquet data lake with Google BigQuery.
 
@@ -4767,7 +4810,7 @@ Grafana lets you build custom dashboards to visualize data. In this section we e
 
 ## Deploy your first dashboard
 
-![Grafana-BigQuery dashboard template](https://canlogger1000.csselectronics.com/img/grafana-bigquery-dynamic-dashboard-template.png)
+![The imported template shows your data once its 'dataset' variable matches your BigQuery dataset (the template default is 'lakedataset1')](https://canlogger1000.csselectronics.com/img/grafana-bigquery-dynamic-dashboard-template.png)
 1. Download our [`bigquery-dynamic-dashboard template`](https://canlogger.csselectronics.com/canedge-getting-started/ce2/_static/files/log-file-tools/grafana-bigquery/templates/bigquery-dynamic-dashboard-template.json)
 2. Go to ‘Dashboards/New/Import’, upload the updated template and click ‘Load’
 3. Go to ‘Settings/Variables/dataset’ and set it to match the one in your BigQuery project
@@ -4801,7 +4844,7 @@ We recommend that you load one of the below templates to get started:
 
 ### Simple dynamic dashboard
 
-![CANedge Grafana Dynamic Dashboard](https://canlogger1000.csselectronics.com/img/grafana-bigquery-dynamic-dashboard-template.png)
+![Dynamic template with CAN9_ImuData acceleration X, Y and Z. AccelerationZ stays around 9.8 m/s^2 due to gravity, while X and Y vary around 0](https://canlogger1000.csselectronics.com/img/grafana-bigquery-dynamic-dashboard-template.png)
 
 This template works for any CAN/LIN dataset and serves as a good starting point.
 
@@ -4809,7 +4852,7 @@ This template works for any CAN/LIN dataset and serves as a good starting point.
 
 ### GPS/IMU dashboard
 
-![CANedge incl. GPS/IMU or CANmod.gps Grafana dashboard template](https://canlogger1000.csselectronics.com/img/grafana-bigquery-internal-can-gps-dashboard.png)
+![GPS/IMU template for a CANedge with built-in GNSS/IMU (CAN9 messages). FixType 4 means GNSS + dead reckoning combined, here with 14 satellites](https://canlogger1000.csselectronics.com/img/grafana-bigquery-internal-can-gps-dashboard.png)
 
 Ideal if you have a CANedge incl. GPS/IMU or CANmod.gps[^1].
 
@@ -4822,7 +4865,7 @@ Ideal if you have a CANedge incl. GPS/IMU or CANmod.gps[^1].
 
 ### Trip summary dashboard
 
-![Trip summary dashboard](https://canlogger1000.csselectronics.com/img/trip-summary-dashboard-template.png)
+![Trip summary example for fleets: Per-device trip durations, top/bottom 10 trips by a chosen signal (here max altitude) and trip start positions on a map](https://canlogger1000.csselectronics.com/img/trip-summary-dashboard-template.png)
 
 This template lets you visualize [aggregated trip summary tables](https://canlogger.csselectronics.com/canedge-getting-started/ce2/log-file-tools/mdf4-decoders/parquet-data-lake-advanced/aggregation/)[^5] - ideal for fleets.
 
@@ -4830,7 +4873,7 @@ This template lets you visualize [aggregated trip summary tables](https://canlog
 
 ### Event summary dashboard
 
-![Event summary dashboard](https://canlogger1000.csselectronics.com/img/event-summary-dashboard-grafana-can-bus-signal-alerts.png)
+![Event summary example: Each detected event (here 5 types across 3 devices) is listed with time, device, trigger signal value and a link to the full data](https://canlogger1000.csselectronics.com/img/event-summary-dashboard-grafana-can-bus-signal-alerts.png)
 
 This template lets you visualize [event summary tables](https://canlogger.csselectronics.com/canedge-getting-started/ce2/log-file-tools/mdf4-decoders/parquet-data-lake-advanced/alerts/)[^5] - ideal for fleets.
 
@@ -4950,6 +4993,8 @@ When exploring data and building dashboards, it can be useful to leverage Grafan
 
 [`Grafana Assistant + BigQuery system prompt`](https://canlogger1000.csselectronics.com/files/guides/grafana-assistant-intro/startup-prompt-bigquery.md)
 
+Alternatively, AI agents like Claude Code can build, check and import Grafana dashboards for you via our open source CANedge AI skills - see the [AI agents](https://canlogger.csselectronics.com/canedge-getting-started/ce2/log-file-tools/ai-agents/) section.
+
 ---
 [^1]: These templates use Grafana’s powerful Geomap panel (specifically the ‘Route’ layer). You can add multiple layers, incl. markers, heatmaps etc. as described in the [Geomap docs](https://grafana.com/docs/grafana/latest/panels-visualizations/visualizations/geomap/). The template panel executes two queries (position, speed) from separate tables, then merges the results to allow using the speed result as color coding for the route
 [^2]: If you wish to update the meta prefix, simply update the relevant device Configuration File to trigger a change in the `device.json` once synced. After this, you can re-run the mapping function to update the mapping table queried by the `device` Variable dropdown. If you prefer to only display the device IDs, simply remove the `metaname AS text` section of the query (or hardcode the list entirely using the ‘Custom’ Variable type)
@@ -4965,7 +5010,7 @@ URL: https://canlogger.csselectronics.com/canedge-getting-started/ce2/log-file-t
 
 # Grafana-Synapse dashboards
 
-![Grafana Synapse Dashboard CANedge Get Started](https://canlogger1000.csselectronics.com/img/grafana-synapse-azure-dashboard-integration-ce2-ce3.svg)
+![The CANedge uploads MF4 files to Azure Blob Storage, an Azure Function decodes them to Parquet in Data Lake Gen2 and Grafana queries it via Synapse](https://canlogger1000.csselectronics.com/img/grafana-synapse-azure-dashboard-integration-ce2-ce3.svg)
 
 This integration lets you visualize your CANedge CAN/LIN data in Grafana dashboards by combining an Azure Parquet data lake with Azure Synapse.
 
@@ -5011,7 +5056,7 @@ Grafana lets you build custom dashboards to visualize data. In this section we e
 
 ## Deploy your first dashboard
 
-![Grafana-Synapse dashboard template](https://canlogger1000.csselectronics.com/img/grafana-synapse-dynamic-dashboard-template.png)
+![Imported Synapse dynamic template: Use the device, message, signal and aggregation dropdowns to check that your Parquet data loads as expected](https://canlogger1000.csselectronics.com/img/grafana-synapse-dynamic-dashboard-template.png)
 1. Download our [`dynamic-dashboard-synapse template`](https://canlogger.csselectronics.com/canedge-getting-started/ce2/_static/files/log-file-tools/grafana-synapse/templates/synapse-dynamic-dashboard-template.json)
 2. Go to ‘Dashboards/New/Import’, upload the updated template and click ‘Load’
 3. Verify that your data is loaded in the dashboard as expected[^4]
@@ -5044,7 +5089,7 @@ We recommend that you load one of the below templates to get started:
 
 ### Simple dynamic dashboard
 
-![CANedge Grafana Dynamic Dashboard](https://canlogger1000.csselectronics.com/img/grafana-synapse-dynamic-dashboard-template.png)
+![Dynamic template plotting three signals from one message (CAN2_gnssimu) at once: AccelerationX plus the X and Y angular rates](https://canlogger1000.csselectronics.com/img/grafana-synapse-dynamic-dashboard-template.png)
 
 This template works for any CAN/LIN dataset and serves as a good starting point.
 
@@ -5052,7 +5097,7 @@ This template works for any CAN/LIN dataset and serves as a good starting point.
 
 ### GPS/IMU dashboard
 
-![CANedge incl. GPS/IMU Grafana dashboard template](https://canlogger1000.csselectronics.com/img/grafana-synapse-internal-can-gps-dashboard.png)
+![GPS/IMU template for a CANedge with internal GNSS/IMU: Speed, distance, altitude, satellites, FixType, attitude, acceleration and the route on a map](https://canlogger1000.csselectronics.com/img/grafana-synapse-internal-can-gps-dashboard.png)
 
 This template is ideal if you have a CANedge incl. GPS/IMU[^1].
 
@@ -5062,7 +5107,7 @@ This template is ideal if you have a CANedge incl. GPS/IMU[^1].
 
 ### Trip summary dashboard
 
-![Trip summary dashboard](https://canlogger1000.csselectronics.com/img/trip-summary-dashboard-template.png)
+![Fleet trip summary example with KPIs (trips, min/avg/max duration), a table of trips with dashboard links and max altitude per device over 15 months](https://canlogger1000.csselectronics.com/img/trip-summary-dashboard-template.png)
 
 This template lets you visualize [aggregated trip summary tables](https://canlogger.csselectronics.com/canedge-getting-started/ce2/log-file-tools/mdf4-decoders/parquet-data-lake-advanced/aggregation/)[^5] - ideal for fleets.
 
@@ -5070,7 +5115,7 @@ This template lets you visualize [aggregated trip summary tables](https://canlog
 
 ### Event summary dashboard
 
-![Event summary dashboard](https://canlogger1000.csselectronics.com/img/event-summary-dashboard-grafana-can-bus-signal-alerts.png)
+![Event summary example with an event timeline and a map of event start positions, e.g. HarshBraking triggered by CAN9_ImuData AccelerationX](https://canlogger1000.csselectronics.com/img/event-summary-dashboard-grafana-can-bus-signal-alerts.png)
 
 This template lets you visualize [event summary tables](https://canlogger.csselectronics.com/canedge-getting-started/ce2/log-file-tools/mdf4-decoders/parquet-data-lake-advanced/alerts/)[^5] - ideal for fleets.
 
@@ -5189,7 +5234,7 @@ URL: https://canlogger.csselectronics.com/canedge-getting-started/ce2/log-file-t
 
 # PowerBI-Synapse dashboards
 
-![Power BI Synapse Dashboard CANedge Get Started](https://canlogger1000.csselectronics.com/img/powerbi-synapse-azure-dashboard-integration-ce2-ce3.svg)
+![The CANedge uploads MF4 files to Azure, an Azure Function decodes them to Parquet and Power BI reports query the data lake via serverless Synapse SQL](https://canlogger1000.csselectronics.com/img/powerbi-synapse-azure-dashboard-integration-ce2-ce3.svg)
 
 This integration lets you visualize your CANedge CAN/LIN data in Power BI dashboards by combining an Azure Parquet data lake with Azure Synapse.
 
@@ -5217,7 +5262,7 @@ Power BI lets you build custom dashboards/reports to visualize data. In this sec
 
 ## Example 1: Create a basic Power BI Desktop chart
 
-![Power BI Synapse basic plot](https://canlogger1000.csselectronics.com/img/powerbi-synapse-basic-can-bus-data-plot.png)
+![Power BI line chart of the example query: 5-second 'time' buckets on the X-axis vs. avg_signal, loaded from Synapse in DirectQuery mode](https://canlogger1000.csselectronics.com/img/powerbi-synapse-basic-can-bus-data-plot.png)
 1. Make sure you have completed the prerequisites above
 2. Open Power BI Desktop and create a new report
 3. Go to ‘Get data/More/Azure Synapse Analytics SQL’
@@ -5266,3 +5311,29 @@ For practical use we recommend to leverage Parameters and Slicers in Power BI. A
 ---
 [^1]: This was shown as part of the Synapse Terraform deployment output. If you do not have it, open your `synapse-map-tables-<id>` Container App Job via the [console](https://portal.azure.com/#browse/Microsoft.App%2Fjobs) and go to Settings/Containers and click ‘synapse-map-tables’. Under ‘Environment variables/SYNAPSE_DATABASE’ you can find the database name
 [^2]: This was shown as part of the Synapse Terraform deployment output. If you do not have it, open your `synapse-map-tables-<id>` Container App Job via the [console](https://portal.azure.com/#browse/Microsoft.App%2Fjobs) and go to Settings/Secrets/synapse-password to find it
+
+---
+
+[AI agents]:
+Path: Process your CAN/LIN data > AI agents
+URL: https://canlogger.csselectronics.com/canedge-getting-started/ce2/log-file-tools/ai-agents/
+
+# AI agents
+
+[About](https://www.csselectronics.com/pages/can-bus-data-analysis-ai-llm-claude) | [GitHub](https://github.com/CSS-Electronics/canedge-ai-skills)
+
+---
+
+AI agents like Claude Code can analyze your CANedge data directly on your PC via our open source **CANedge AI skills**. You simply ask questions - for example:
+
+-  *“Reduce my CANedge log file size and fix my DBC”*
+-  *“Which vehicle in my fleet is having issues - and why?”*
+-  *“Give me a report on my fleet’s driving patterns from my S3 data lake”*
+
+---
+
+## Get started
+
+1. Read our [AI CAN data analysis](https://www.csselectronics.com/pages/can-bus-data-analysis-ai-llm-claude) article (incl. 10 practical showcases)
+2. Follow the README in the [canedge-ai-skills](https://github.com/CSS-Electronics/canedge-ai-skills) GitHub repo to set up the skills (5 min)
+3. [Contact us](https://www.csselectronics.com/pages/contact-us) if you have any questions
