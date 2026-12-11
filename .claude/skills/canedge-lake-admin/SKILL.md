@@ -85,8 +85,8 @@ a customized function (Intro `[Customize your cloud function]:`) - outside this 
   changed DBC (new devices, a backlog of some devices). Fast: Other devices' tables are not touched
 - Full run (`start --job map-tables`): Many devices changed (e.g. a DBC update for the fleet), or tables are missing
   across devices. It deletes and re-creates every table (the lake's dashboards miss tables for the run's duration)
-- Azure: The user runs `map_tables_devices.sh` (Synapse Terraform repo) or a full run in the portal
-  (canedge-lake-query [synapse.md](../canedge-lake-query/references/synapse.md))
+- Azure: Full runs only, started by the user in the portal (canedge-lake-query
+  [synapse.md](../canedge-lake-query/references/synapse.md))
 - Then `logs --source map-tables` (`Mapping mode: ...`, errors) and refresh the schema cache:
   `lake_schema.py --athena|--bigquery|--synapse --refresh`
 

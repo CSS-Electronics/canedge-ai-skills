@@ -53,7 +53,7 @@ signal in several tables (per source address, two DBC versions), one result row 
    table or column names (lower case). The decoder splits messages per J1939
    source address (`can1_eec1_s00`) and per multiplexor value. Missing devices or messages in the cloud lake: The
    data lake's table mapping (Athena: Glue job; Synapse: Container App Job `synapse-map-tables-<id>`) must be
-   re-run by the user (only the new devices: canedge-lake-admin workflow 3)
+   re-run by the user (AWS/Google: only the new devices, canedge-lake-admin workflow 3)
 2. **Simple questions**: `lake_query.py resample` for a signal over a period, `lake_schema.py --stats` for ranges and NULLs, or one
    SQL from [references/sql-patterns.md](references/sql-patterns.md) (`--dry-run` first)
 3. **Small test, then scale** (cloud): One device, one day; check rows + MB, then widen. Tell the user before

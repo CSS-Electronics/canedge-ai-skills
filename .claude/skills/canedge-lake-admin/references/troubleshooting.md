@@ -19,7 +19,7 @@ Execution history > Logs; console logs can lag up to 15 min), event emails via t
 Give the user the Intro steps. Control files: `control_files.py` with the Flexify S3 profile of the input container
 (it sees a generic S3 bucket, so tell the user yourself: `routing.json` has no effect on Azure, and the backlog /
 aggregation jobs stop after 60 min: split large backlogs). Data checks: `canedge-lake-query --synapse`; new devices/messages need a
-`synapse-map-tables-<id>` run (only some devices: `map_tables_devices.sh`, see canedge-lake-query synapse.md).
+`synapse-map-tables-<id>` run (always a full mapping on Azure).
 
 ## Reading a function log
 
